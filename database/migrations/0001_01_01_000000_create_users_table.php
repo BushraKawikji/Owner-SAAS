@@ -5,19 +5,16 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
-            $table->enum('business_type', ['single', 'multi'])->nullable();
+            $table->string('full_name', 150);
+            $table->string('email', 255)->unique();
+            $table->string('password', 255);
+            $table->enum('business_structure', ['single_branch', 'multi_branch'])->nullable();
             $table->enum('branch_range', ['5-10', '10-30', '30-60', '60-100', '100+'])->nullable();
+            $table->timestamp('email_verified_at')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
@@ -38,9 +35,6 @@ return new class extends Migration {
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('users');
