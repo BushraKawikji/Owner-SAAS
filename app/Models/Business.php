@@ -3,46 +3,82 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Business extends Model
 {
     protected $fillable = [
         'user_id',
-        'google_place_id',
-        'name',
-        'country',
+        'business_type_id',
+        'google_places_id',
+        'name_en',
+        'name_ar',
+        'country_en',
+        'country_ar',
+        'city_en',
+        'city_ar',
+        'address_en',
+        'address_ar',
+        'latitude',
+        'longitude',
         'phone_number',
         'website_url',
         'average_rating',
-        'total_ratings',
-        'operational_status',
+        'ratings_count',
         'opening_hours',
-        'categories',
-        'raw_place_details',
-        'retrieved_at',
+        'operational_status',
+        'primary_category_en',
+        'primary_category_ar',
+        'secondary_category_en',
+        'secondary_category_ar',
+        'attributes_en',
+        'attributes_ar',
+        'hs_en_link',
+        'hs_ar_link',
+        'logo',
+        'hero_img',
+        'authority_headline_en',
+        'authority_headline_ar',
+        'emotional_sentence_en',
+        'emotional_sentence_ar',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
             'opening_hours' => 'array',
-            'categories' => 'array',
-            'raw_place_details' => 'array',
+            'attributes_en' => 'array',
+            'attributes_ar' => 'array',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
             'average_rating' => 'decimal:2',
-            'retrieved_at' => 'datetime',
+            'ratings_count' => 'integer',
         ];
     }
 
-    /**
-     * Get the user that owns the business.
-     */
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function businessType(): BelongsTo
+    {
+        return $this->belongsTo(BusinessType::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function brandColors(): HasMany
+    {
+        return $this->hasMany(BrandColor::class);
+    }
+
+    public function contentSources(): HasMany
+    {
+        return $this->hasMany(ContentSource::class);
     }
 }

@@ -34,5 +34,12 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'google' => [
+        'places_key' => env('GOOGLE_PLACES_API_KEY'),
+    ],
 
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY'),
+        'responses_model' => env('OPENAI_RESPONSES_MODEL', 'gpt-4o'),
+    ],
 ];
