@@ -124,6 +124,14 @@
                         @endforeach
                     </div>
                 </div>
+            @elseif ($selectedBusinessId)
+                <div class="bg-white dark:bg-gray-800 shadow sm:rounded-lg p-6">
+                    <p class="text-gray-600 dark:text-gray-400">
+                        No menu data for this business yet. Set Hunger Station links (EN and/or AR) on the
+                        <a href="{{ route('hunger-station-test.show') }}" class="text-indigo-600 dark:text-indigo-400 hover:underline">Hunger Station test</a>
+                        page, then run <strong>Scrape HS (EN + AR)</strong> above to retrieve and display menu items here.
+                    </p>
+                </div>
             @endif
         </div>
     </div>

@@ -99,11 +99,11 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
     Route::post('/menu-scraper-test/scrape-hs', function () {
         set_time_limit(600);
         $business = Business::where('user_id', auth()->id())->findOrFail(request('business_id'));
-        app(MenuScraperService::class)->scrapeHungerStationEnAndAr($business);
+        $result = app(MenuScraperService::class)->scrapeHungerStationEnAndAr($business);
 
-        return redirect()->route('menu-scraper-test.show')
-            ->with('success', true)
-            ->with('message', 'Scrape HS (EN + AR) done for business #' . $business->id . '. Check menu items and AI-generated images below.')
+        return redirect()->route('menu-scraper-test.show', ['business_id' => $business->id])
+            ->with('success', $result['persisted'])
+            ->with('message', $result['message'])
             ->with('menu_scraper_business_id', $business->id);
     })->name('menu-scraper-test.scrape-hs');
 

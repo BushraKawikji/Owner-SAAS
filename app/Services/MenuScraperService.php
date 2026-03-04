@@ -49,41 +49,65 @@ class MenuScraperService
 
     /**
      * Scrape Hunger Station English menu page: fetch HTML, extract branding + menu, validate/complete, persist.
+     *
+     * @return bool True if menu data was persisted
      */
-    public function scrapeHungerStationEn(Business $business): void
+    public function scrapeHungerStationEn(Business $business): bool
     {
         $url = $business->hs_en_link;
         if (empty($url)) {
             Log::info('MenuScraper: hs_en_link empty', ['business_id' => $business->id]);
 
-            return;
+            return false;
         }
 
-        $this->scrapeSource($business, $url, 'hungerstation', 'en');
+        return $this->scrapeSource($business, $url, 'hungerstation', 'en');
     }
 
     /**
      * Scrape Hunger Station Arabic menu page: fetch HTML, extract branding + menu, validate/complete, persist.
+     *
+     * @return bool True if menu data was persisted
      */
-    public function scrapeHungerStationAr(Business $business): void
+    public function scrapeHungerStationAr(Business $business): bool
     {
         $url = $business->hs_ar_link;
         if (empty($url)) {
             Log::info('MenuScraper: hs_ar_link empty', ['business_id' => $business->id]);
 
-            return;
+            return false;
         }
 
-        $this->scrapeSource($business, $url, 'hungerstation', 'ar');
+        return $this->scrapeSource($business, $url, 'hungerstation', 'ar');
     }
 
     /**
      * Run both Hunger Station EN and AR scrapes in order. Use this for a single "Scrape HS" action.
+     *
+     * @return array{persisted: bool, message: string}
      */
-    public function scrapeHungerStationEnAndAr(Business $business): void
+    public function scrapeHungerStationEnAndAr(Business $business): array
     {
-        $this->scrapeHungerStationEn($business);
-        $this->scrapeHungerStationAr($business);
+        $persistedEn = $this->scrapeHungerStationEn($business);
+        $persistedAr = $this->scrapeHungerStationAr($business);
+        $persisted = $persistedEn || $persistedAr;
+
+        $message = $persisted
+            ? 'Menu data saved from Hunger Station. Check menu items and AI-generated images below.'
+            : $this->reasonNoDataRetrieved($business);
+
+        return ['persisted' => $persisted, 'message' => $message];
+    }
+
+    private function reasonNoDataRetrieved(Business $business): string
+    {
+        $hasEn = ! empty($business->hs_en_link);
+        $hasAr = ! empty($business->hs_ar_link);
+        if (! $hasEn && ! $hasAr) {
+            return 'No Hunger Station links set for this business. Set EN and/or AR links on the Hunger Station test page first, then try again.';
+        }
+
+        return 'No menu data could be retrieved. The page may be unreachable, blocked, or the menu structure may have changed. Check that the HS links are correct and try again.';
     }
 
     /**
@@ -124,21 +148,27 @@ class MenuScraperService
     /**
      * Shared pipeline: fetch HTML, branding, chunked extraction, validate/complete, persist.
      * When Hunger Station link exists, official website scraping is not used (no fallback).
+     *
+     * @return bool True if menu data was persisted
      */
-    private function scrapeSource(Business $business, string $url, string $sourceType, ?string $locale): void
+    private function scrapeSource(Business $business, string $url, string $sourceType, ?string $locale): bool
     {
         $html = $this->fetchHtml($url);
         if ($html === '') {
-            return;
+            Log::info('MenuScraper: fetch returned empty HTML', ['business_id' => $business->id, 'url' => $url]);
+
+            return false;
         }
 
-        $this->scrapeSourceWithHtml($business, $url, $html, $sourceType);
+        return $this->scrapeSourceWithHtml($business, $url, $html, $sourceType);
     }
 
     /**
      * Runs branding extraction, menu extraction, validate/complete, and persist using pre-fetched HTML.
+     *
+     * @return bool True if menu data was persisted
      */
-    private function scrapeSourceWithHtml(Business $business, string $url, string $html, string $sourceType): void
+    private function scrapeSourceWithHtml(Business $business, string $url, string $html, string $sourceType): bool
     {
         $logoUrl = $this->extractLogoFromHtml($html);
         $coverUrl = $this->extractCoverFromHtml($html);
@@ -150,11 +180,15 @@ class MenuScraperService
         $extracted = $this->extractMenuFromHtml($html, $sourceType);
 
         if ($this->isEmptyResult($extracted) && $logoUrl === null && $coverUrl === null) {
-            return;
+            Log::info('MenuScraper: no menu items extracted and no branding', ['business_id' => $business->id, 'url' => $url]);
+
+            return false;
         }
 
         $extracted = $this->validateAndComplete($business, $extracted, $logoUrl, $coverUrl);
         $this->persistContent($business, $url, $sourceType, $extracted);
+
+        return true;
     }
 
     private function fetchHtml(string $url): string
