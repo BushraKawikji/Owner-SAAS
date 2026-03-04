@@ -1,0 +1,86 @@
+<header>
+    <nav class="navbar navbar-expand-lg fixed-top site-header">
+        <div class="container">
+
+            {{-- Logo --}}
+            <a class="navbar-brand p-0" href="{{ locale_url('/') }}">
+                <img src="{{ asset('images/logo.png') }}" alt="{{ config('app.name', 'Restaurant') }}" class="header-logo">
+            </a>
+
+            {{-- Desktop nav (lg+) --}}
+            <div class="collapse navbar-collapse justify-content-end" id="mainNav">
+                <div class="d-flex align-items-center gap-3">
+                    <a class="nav-link fw-medium" href="{{ route('menu', ['locale' => app()->getLocale()]) }}" style="color: var(--color-primary);">{{ __('messages.menu') }}</a>
+                    <a href="{{ route('login') }}"
+                        class="btn fw-semibold text-decoration-none btn-sign-in">{{ __('messages.sign_in') }}</a>
+                    <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn btn-order-online">
+                        {{ __('messages.order_online') }} <i class="bi bi-chevron-right small"></i>
+                    </a>
+
+                    {{-- Language Switcher --}}
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle rounded-pill" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.82rem; padding: 0.3rem 0.9rem;">
+                            <i class="bi bi-globe2 me-1"></i>{{ app()->getLocale() === 'ar' ? 'العربية' : 'EN' }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item {{ app()->getLocale() === 'ar' ? 'active' : '' }}" href="{{ switch_locale_url('ar') }}">العربية</a></li>
+                            <li><a class="dropdown-item {{ app()->getLocale() === 'en' ? 'active' : '' }}" href="{{ switch_locale_url('en') }}">English</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Mobile: Menu button + hamburger (visible below lg) --}}
+            <div class="d-flex d-lg-none align-items-center gap-2">
+                <a href="#" class="btn btn-outline-dark btn-sm rounded-2 fw-semibold btn-mobile-menu-cta">{{ __('messages.menu') }}</a>
+                <button class="btn p-0 border-0 text-dark fs-3 lh-1" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#mobileMenu" aria-controls="mobileMenu" aria-label="{{ __('messages.open_menu') }}">
+                    <i class="bi bi-list"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    {{-- Mobile offcanvas side menu --}}
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel"
+        style="z-index: 1060;">
+
+        <div class="offcanvas-header border-bottom">
+            <a class="navbar-brand p-0" href="{{ locale_url('/') }}">
+                <img src="{{ asset('images/logo.png') }}" alt="{{ config('app.name', 'Restaurant') }}"
+                    class="header-logo">
+            </a>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ __('messages.close') }}"></button>
+        </div>
+
+        <div class="offcanvas-body">
+            <ul class="navbar-nav">
+                <li class="nav-item border-bottom border-light-subtle">
+                    <a class="nav-link fw-medium py-3" href="#">{{ __('messages.menu') }}</a>
+                </li>
+                <li class="nav-item border-bottom border-light-subtle">
+                    <a class="nav-link fw-medium py-3" href="#">{{ __('messages.catering') }}</a>
+                </li>
+                <li class="nav-item border-bottom border-light-subtle">
+                    <a class="nav-link fw-medium py-3" href="#">{{ __('messages.locations') }}</a>
+                </li>
+                <li class="nav-item border-bottom border-light-subtle">
+                    <a class="nav-link fw-medium py-3" href="#">{{ __('messages.about_us') }}</a>
+                </li>
+                <li class="nav-item border-bottom border-light-subtle">
+                    <a class="nav-link fw-medium py-3" href="#">{{ __('messages.contact') }}</a>
+                </li>
+            </ul>
+
+            <hr>
+
+            <a href="#" class="btn btn-link text-dark fw-semibold text-decoration-none text-start ps-0">{{ __('messages.sign_in') }}</a>
+
+            {{-- Mobile Language Switcher --}}
+            <div class="mt-3 d-flex gap-2">
+                <a href="{{ switch_locale_url('ar') }}" class="btn btn-sm {{ app()->getLocale() === 'ar' ? 'btn-dark' : 'btn-outline-dark' }} rounded-pill" style="font-size: 0.82rem;">العربية</a>
+                <a href="{{ switch_locale_url('en') }}" class="btn btn-sm {{ app()->getLocale() === 'en' ? 'btn-dark' : 'btn-outline-dark' }} rounded-pill" style="font-size: 0.82rem;">English</a>
+            </div>
+        </div>
+    </div>
+</header>
