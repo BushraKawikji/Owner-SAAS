@@ -16,7 +16,7 @@ class EnsureOnboardingCompleted
     public function handle(Request $request, Closure $next): Response
     {
         if (
-            Auth::check() && is_null(Auth::user()->business_structure) && !$request->routeIs('onboarding.*')
+            Auth::check() && is_null(Auth::user()->business_structure) && ! $request->routeIs('onboarding.*')
         ) {
             return redirect()->route('onboarding.select');
         }

@@ -7,19 +7,18 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('business_reviews', function (Blueprint $table) {
+        Schema::create('reviews', function (Blueprint $table) {
             $table->id();
             $table->foreignId('business_id')->constrained('businesses')->cascadeOnDelete();
-            $table->string('author_name', 150)->nullable();
-            $table->tinyInteger('rating')->unsigned();
+            $table->string('author_name')->nullable();
             $table->text('review_text')->nullable();
-            $table->timestamp('reviewed_at')->nullable();
-            $table->timestamp('created_at')->useCurrent();
+            $table->tinyInteger('rating')->unsigned()->nullable();
+            $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('business_reviews');
+        Schema::dropIfExists('reviews');
     }
 };

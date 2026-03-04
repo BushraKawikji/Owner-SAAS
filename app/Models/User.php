@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -13,7 +13,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'full_name',
+        'name',
         'email',
         'password',
         'business_structure',
@@ -33,8 +33,8 @@ class User extends Authenticatable
         ];
     }
 
-    public function business(): HasOne
+    public function businesses(): HasMany
     {
-        return $this->hasOne(Business::class);
+        return $this->hasMany(Business::class);
     }
 }

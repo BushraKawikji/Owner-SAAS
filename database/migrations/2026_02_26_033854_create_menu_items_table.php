@@ -10,17 +10,13 @@ return new class extends Migration {
         Schema::create('menu_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('category_id')->constrained('menu_categories')->cascadeOnDelete();
-            $table->string('name', 255);
-            $table->text('description')->nullable();
+            $table->string('name_en')->nullable();
+            $table->string('name_ar')->nullable();
+            $table->text('description_en')->nullable();
+            $table->text('description_ar')->nullable();
             $table->decimal('price', 10, 2)->nullable();
             $table->string('price_currency', 10)->nullable();
-            $table->text('picture_url')->nullable();
-
-            $table->boolean('is_name_ai')->default(false);
-            $table->boolean('is_desc_ai')->default(false);
-            $table->boolean('is_price_ai')->default(false);
-            $table->boolean('is_picture_ai')->default(false);
-
+            $table->string('picture_url')->nullable();
             $table->unsignedSmallInteger('display_order')->default(0);
             $table->timestamps();
         });

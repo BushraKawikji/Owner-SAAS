@@ -10,10 +10,11 @@ return new class extends Migration {
         Schema::create('menu_categories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('content_source_id')->constrained('content_sources')->cascadeOnDelete();
-            $table->string('name', 255);
+            $table->foreignId('business_type_id')->nullable()->constrained('business_types')->nullOnDelete();
+            $table->string('name_en')->nullable();
+            $table->string('name_ar')->nullable();
             $table->unsignedSmallInteger('display_order')->default(0);
-            $table->boolean('is_ai_generated')->default(false);
-            $table->timestamp('created_at')->useCurrent();
+            $table->timestamps();
         });
     }
 

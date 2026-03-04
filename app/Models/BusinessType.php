@@ -9,22 +9,15 @@ class BusinessType extends Model
 {
     protected $fillable = [
         'type_name',
-        'google_categories',
-        'ai_template',
-        'ai_template_generated_at',
     ];
-
-    protected function casts(): array
-    {
-        return [
-            'google_categories' => 'array',
-            'ai_template' => 'array',
-            'ai_template_generated_at' => 'datetime',
-        ];
-    }
 
     public function businesses(): HasMany
     {
         return $this->hasMany(Business::class);
+    }
+
+    public function menuCategories(): HasMany
+    {
+        return $this->hasMany(MenuCategory::class);
     }
 }

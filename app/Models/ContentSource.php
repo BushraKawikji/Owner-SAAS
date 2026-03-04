@@ -8,23 +8,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ContentSource extends Model
 {
-    public $timestamps = false;
-
     protected $fillable = [
         'business_id',
         'source_type',
         'source_url',
-        'extraction_status',
-        'completeness_flags',
-        'extracted_at',
+        'is_found',
     ];
 
     protected function casts(): array
     {
         return [
-            'completeness_flags' => 'array',
-            'extracted_at' => 'datetime',
-            'created_at' => 'datetime',
+            'is_found' => 'boolean',
         ];
     }
 

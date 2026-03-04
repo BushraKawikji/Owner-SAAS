@@ -9,10 +9,10 @@ return new class extends Migration {
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('full_name', 150);
-            $table->string('email', 255)->unique();
-            $table->string('password', 255);
-            $table->enum('business_structure', ['single_branch', 'multi_branch'])->nullable();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->string('password');
+            $table->enum('business_structure', ['single', 'multi'])->nullable();
             $table->enum('branch_range', ['5-10', '10-30', '30-60', '60-100', '100+'])->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->rememberToken();

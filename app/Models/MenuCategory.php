@@ -8,27 +8,29 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MenuCategory extends Model
 {
-    public $timestamps = false;
-
     protected $fillable = [
         'content_source_id',
-        'name',
+        'business_type_id',
+        'name_en',
+        'name_ar',
         'display_order',
-        'is_ai_generated',
     ];
 
     protected function casts(): array
     {
         return [
             'display_order' => 'integer',
-            'is_ai_generated' => 'boolean',
-            'created_at' => 'datetime',
         ];
     }
 
     public function contentSource(): BelongsTo
     {
         return $this->belongsTo(ContentSource::class);
+    }
+
+    public function businessType(): BelongsTo
+    {
+        return $this->belongsTo(BusinessType::class);
     }
 
     public function items(): HasMany

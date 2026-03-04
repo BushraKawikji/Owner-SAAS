@@ -1,9 +1,12 @@
 <?php
 
- use App\Http\Controllers\BusinessSearchController;
+use App\Http\Controllers\BusinessSearchController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\ProfileController;
+use App\Models\Business;
+use App\Services\HungerStationSearchService;
+use App\Services\MenuScraperService;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -38,5 +41,82 @@ Route::get('/api/places/{placeId}/details', [PlaceController::class, 'details'])
 Route::post('/api/places/store', [PlaceController::class, 'store'])
     ->middleware('auth')
     ->name('places.store');
+
+Route::middleware(['auth', 'onboarding'])->group(function () {
+    Route::get('/hunger-station-test', function () {
+        $businesses = Business::where('user_id', auth()->id())->orderBy('name_en')->get();
+
+        return view('hunger-station-test', ['businesses' => $businesses]);
+    })->name('hunger-station-test.show');
+
+    Route::post('/hunger-station-test', function () {
+        $business = Business::where('user_id', auth()->id())->findOrFail(request('business_id'));
+        app(HungerStationSearchService::class)->findAndStoreHungerStationLinks($business);
+
+        return redirect()->route('hunger-station-test.show')
+            ->with('success', true)
+            ->with('message', 'Done. Check hs_en_link and hs_ar_link for business #' . $business->id);
+    })->name('hunger-station-test.run');
+
+    Route::post('/hunger-station-test/scrape-hs', function () {
+        set_time_limit(600);
+        $business = Business::where('user_id', auth()->id())->findOrFail(request('business_id'));
+        app(MenuScraperService::class)->scrapeHungerStationEnAndAr($business);
+
+        return redirect()->route('hunger-station-test.show')
+            ->with('success', true)
+            ->with('message', 'Scrape HS (EN + AR) done for business #' . $business->id);
+    })->name('hunger-station-test.scrape-hs');
+
+    Route::post('/hunger-station-test/scrape-website', function () {
+        set_time_limit(600);
+        $business = Business::where('user_id', auth()->id())->findOrFail(request('business_id'));
+        app(MenuScraperService::class)->extractOfficialWebsite($business);
+
+        return redirect()->route('hunger-station-test.show')
+            ->with('success', true)
+            ->with('message', 'Official website scrape done for business #' . $business->id);
+    })->name('hunger-station-test.scrape-website');
+
+    Route::get('/menu-scraper-test', function () {
+        $businesses = Business::where('user_id', auth()->id())->orderBy('name_en')->get();
+        $selectedBusinessId = request('business_id', session('menu_scraper_business_id'));
+        $latestContentSource = null;
+        if ($selectedBusinessId && $businesses->contains('id', (int) $selectedBusinessId)) {
+            $latestContentSource = \App\Models\ContentSource::where('business_id', $selectedBusinessId)
+                ->with(['menuCategories' => fn ($q) => $q->orderBy('display_order')->with('items')])
+                ->latest()
+                ->first();
+        }
+
+        return view('menu-scraper-test', [
+            'businesses' => $businesses,
+            'selectedBusinessId' => $selectedBusinessId ? (int) $selectedBusinessId : null,
+            'latestContentSource' => $latestContentSource,
+        ]);
+    })->name('menu-scraper-test.show');
+
+    Route::post('/menu-scraper-test/scrape-hs', function () {
+        set_time_limit(600);
+        $business = Business::where('user_id', auth()->id())->findOrFail(request('business_id'));
+        app(MenuScraperService::class)->scrapeHungerStationEnAndAr($business);
+
+        return redirect()->route('menu-scraper-test.show')
+            ->with('success', true)
+            ->with('message', 'Scrape HS (EN + AR) done for business #' . $business->id . '. Check menu items and AI-generated images below.')
+            ->with('menu_scraper_business_id', $business->id);
+    })->name('menu-scraper-test.scrape-hs');
+
+    Route::post('/menu-scraper-test/scrape-website', function () {
+        set_time_limit(600);
+        $business = Business::where('user_id', auth()->id())->findOrFail(request('business_id'));
+        app(MenuScraperService::class)->extractOfficialWebsite($business);
+
+        return redirect()->route('menu-scraper-test.show')
+            ->with('success', true)
+            ->with('message', 'Official website scrape done for business #' . $business->id . '. Check menu items and AI-generated images below.')
+            ->with('menu_scraper_business_id', $business->id);
+    })->name('menu-scraper-test.scrape-website');
+});
 
 require __DIR__ . '/auth.php';

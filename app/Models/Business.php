@@ -5,47 +5,55 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Business extends Model
 {
     protected $fillable = [
         'user_id',
         'business_type_id',
-        'google_place_id',
-        'business_name',
-        'country',
-        'city',
-        'formatted_address',
+        'google_places_id',
+        'name_en',
+        'name_ar',
+        'country_en',
+        'country_ar',
+        'city_en',
+        'city_ar',
+        'address_en',
+        'address_ar',
         'latitude',
         'longitude',
         'phone_number',
         'website_url',
-        'google_rating',
-        'total_ratings',
-        'operational_status',
-        'primary_category',
-        'secondary_categories',
+        'average_rating',
+        'ratings_count',
         'opening_hours',
-        'hs_page_url',
-        'hs_lookup_status',
-        'logo_url',
-        'logo_source',
-        'hero_image_url',
-        'authority_headline',
-        'emotional_sentence',
-        'emotional_sentence_source',
+        'operational_status',
+        'primary_category_en',
+        'primary_category_ar',
+        'secondary_category_en',
+        'secondary_category_ar',
+        'attributes_en',
+        'attributes_ar',
+        'hs_en_link',
+        'hs_ar_link',
+        'logo',
+        'hero_img',
+        'authority_headline_en',
+        'authority_headline_ar',
+        'emotional_sentence_en',
+        'emotional_sentence_ar',
     ];
 
     protected function casts(): array
     {
         return [
-            'secondary_categories' => 'array',
             'opening_hours' => 'array',
-            'latitude' => 'decimal:6',
-            'longitude' => 'decimal:6',
-            'google_rating' => 'decimal:1',
-            'total_ratings' => 'integer',
+            'attributes_en' => 'array',
+            'attributes_ar' => 'array',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+            'average_rating' => 'decimal:2',
+            'ratings_count' => 'integer',
         ];
     }
 
@@ -61,7 +69,12 @@ class Business extends Model
 
     public function reviews(): HasMany
     {
-        return $this->hasMany(BusinessReview::class);
+        return $this->hasMany(Review::class);
+    }
+
+    public function brandColors(): HasMany
+    {
+        return $this->hasMany(BrandColor::class);
     }
 
     public function contentSources(): HasMany

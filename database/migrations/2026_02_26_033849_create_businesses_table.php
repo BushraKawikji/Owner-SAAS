@@ -12,32 +12,42 @@ return new class extends Migration {
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('business_type_id')->nullable()->constrained('business_types')->nullOnDelete();
 
-            $table->string('google_place_id', 255)->unique();
-            $table->string('business_name', 255);
-            $table->string('country', 100)->nullable();
-            $table->string('city', 100)->nullable();
-            $table->text('formatted_address')->nullable();
-            $table->decimal('latitude', 9, 6)->nullable();
-            $table->decimal('longitude', 9, 6)->nullable();
-            $table->string('phone_number', 50)->nullable();
-            $table->text('website_url')->nullable();
-            $table->decimal('google_rating', 3, 1)->nullable();
-            $table->unsignedInteger('total_ratings')->default(0);
-            $table->string('operational_status', 50)->nullable();
-            $table->string('primary_category', 100)->nullable();
-            $table->json('secondary_categories')->nullable();
+            // Google Places
+            $table->string('google_places_id')->nullable()->unique();
+            $table->string('name_en')->nullable();
+            $table->string('name_ar')->nullable();
+            $table->string('country_en')->nullable();
+            $table->string('country_ar')->nullable();
+            $table->string('city_en')->nullable();
+            $table->string('city_ar')->nullable();
+            $table->text('address_en')->nullable();
+            $table->text('address_ar')->nullable();
+            $table->decimal('latitude', 10, 7)->nullable();
+            $table->decimal('longitude', 10, 7)->nullable();
+            $table->string('phone_number', 30)->nullable();
+            $table->string('website_url')->nullable();
+            $table->decimal('average_rating', 3, 2)->nullable();
+            $table->unsignedInteger('ratings_count')->default(0);
             $table->json('opening_hours')->nullable();
+            $table->string('operational_status', 50)->nullable();
+            $table->string('primary_category_en')->nullable();
+            $table->string('primary_category_ar')->nullable();
+            $table->string('secondary_category_en')->nullable();
+            $table->string('secondary_category_ar')->nullable();
+            $table->json('attributes_en')->nullable();
+            $table->json('attributes_ar')->nullable();
 
-            $table->text('hs_page_url')->nullable();
-            $table->enum('hs_lookup_status', ['found', 'not_found'])->nullable();
+            // HungerStation
+            $table->string('hs_en_link')->nullable();
+            $table->string('hs_ar_link')->nullable();
 
-            $table->text('logo_url')->nullable();
-            $table->enum('logo_source', ['scraped', 'ai_generated'])->nullable();
-            $table->text('hero_image_url')->nullable();
-
-            $table->string('authority_headline', 255)->nullable();
-            $table->text('emotional_sentence')->nullable();
-            $table->enum('emotional_sentence_source', ['website_story', 'ai_quality_fallback'])->nullable();
+            // Branding / AI-generated content
+            $table->string('logo')->nullable();
+            $table->string('hero_img')->nullable();
+            $table->string('authority_headline_en')->nullable();
+            $table->string('authority_headline_ar')->nullable();
+            $table->string('emotional_sentence_en')->nullable();
+            $table->string('emotional_sentence_ar')->nullable();
 
             $table->timestamps();
         });

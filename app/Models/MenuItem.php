@@ -9,15 +9,13 @@ class MenuItem extends Model
 {
     protected $fillable = [
         'category_id',
-        'name',
-        'description',
+        'name_en',
+        'name_ar',
+        'description_en',
+        'description_ar',
         'price',
         'price_currency',
         'picture_url',
-        'is_name_ai',
-        'is_desc_ai',
-        'is_price_ai',
-        'is_picture_ai',
         'display_order',
     ];
 
@@ -26,10 +24,6 @@ class MenuItem extends Model
         return [
             'price' => 'decimal:2',
             'display_order' => 'integer',
-            'is_name_ai' => 'boolean',
-            'is_desc_ai' => 'boolean',
-            'is_price_ai' => 'boolean',
-            'is_picture_ai' => 'boolean',
         ];
     }
 

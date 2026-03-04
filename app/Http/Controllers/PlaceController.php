@@ -54,35 +54,38 @@ class PlaceController extends Controller
 
         $details = $this->placesService->getFullDetails($placeId);
 
-        $categories = $details['categories'] ?? [];
-        $primaryCategory = $categories[0] ?? null;
-        $secondaryCategories = array_slice($categories, 1) ?: null;
-
-        $business = DB::transaction(function () use ($userId, $placeId, $details, $primaryCategory, $secondaryCategories) {
+        $business = DB::transaction(function () use ($userId, $placeId, $details) {
             $business = Business::create([
                 'user_id' => $userId,
-                'google_place_id' => $placeId,
-                'business_name' => $details['name'],
-                'country' => $details['country'],
-                'city' => $details['city'],
-                'formatted_address' => $details['formatted_address'],
-                'latitude' => $details['latitude'],
-                'longitude' => $details['longitude'],
-                'phone_number' => $details['phone_number'],
-                'website_url' => $details['website_url'],
-                'google_rating' => $details['average_rating'],
-                'total_ratings' => $details['total_ratings'] ?? 0,
-                'operational_status' => $details['operational_status'],
-                'primary_category' => $primaryCategory,
-                'secondary_categories' => $secondaryCategories,
-                'opening_hours' => $details['opening_hours'],
+                'google_places_id' => $placeId,
+                'name_en' => $details['name_en'] ?? null,
+                'name_ar' => $details['name_ar'] ?? null,
+                'country_en' => $details['country_en'] ?? null,
+                'country_ar' => $details['country_ar'] ?? null,
+                'city_en' => $details['city_en'] ?? null,
+                'city_ar' => $details['city_ar'] ?? null,
+                'address_en' => $details['address_en'] ?? null,
+                'address_ar' => $details['address_ar'] ?? null,
+                'latitude' => $details['latitude'] ?? null,
+                'longitude' => $details['longitude'] ?? null,
+                'phone_number' => $details['phone_number'] ?? null,
+                'website_url' => $details['website_url'] ?? null,
+                'average_rating' => $details['average_rating'] ?? null,
+                'ratings_count' => $details['total_ratings'] ?? 0,
+                'operational_status' => $details['operational_status'] ?? null,
+                'primary_category_en' => $details['primary_category_en'] ?? null,
+                'primary_category_ar' => $details['primary_category_ar'] ?? null,
+                'secondary_category_en' => $details['secondary_category_en'] ?? null,
+                'secondary_category_ar' => $details['secondary_category_ar'] ?? null,
+                'attributes_en' => $details['attributes_en'] ?? null,
+                'attributes_ar' => $details['attributes_ar'] ?? null,
+                'opening_hours' => $details['opening_hours'] ?? null,
             ]);
 
-            $reviews = collect($details['reviews'])->map(fn (array $review) => [
-                'author_name' => $review['author_name'],
-                'rating' => $review['rating'],
-                'review_text' => $review['text'],
-                'reviewed_at' => $review['time'],
+            $reviews = collect($details['reviews'] ?? [])->map(fn (array $review) => [
+                'author_name' => $review['author_name'] ?? null,
+                'review_text' => $review['review_text'] ?? null,
+                'rating' => $review['rating'] ?? null,
             ]);
 
             if ($reviews->isNotEmpty()) {

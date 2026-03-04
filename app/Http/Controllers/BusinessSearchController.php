@@ -14,6 +14,6 @@ class BusinessSearchController extends Controller
 
     public function store(Request $request)
     {
-       //TODO: Implement the logic to store the business in the database
+        // TODO: Implement the logic to store the business in the database
     }
 }
