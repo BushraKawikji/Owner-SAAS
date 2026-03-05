@@ -1624,6 +1624,33 @@ body {
 .find-biz__dot:nth-child(2) { animation-delay: 0.15s; }
 .find-biz__dot:nth-child(3) { animation-delay: 0.3s; }
 
+.find-biz__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+    animation: bizOverlayIn 0.3s ease;
+}
+
+.find-biz__dialog {
+    animation: bizDialogIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes bizOverlayIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes bizDialogIn {
+    from { opacity: 0; transform: scale(0.92) translateY(12px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
 
 /* =============================================================================
    FOOTER

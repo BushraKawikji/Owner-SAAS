@@ -123,7 +123,13 @@ return [
     'pickup' => 'استلام',
     'delivery' => 'توصيل',
     'closed' => 'مغلق',
+    'open_now' => 'مفتوح',
     'ordering_not_available' => 'الطلب غير متاح',
+
+    // Business exists dialog
+    'business_exists_title' => 'النشاط التجاري مسجّل مسبقاً',
+    'business_exists_message' => 'لديك نشاط تجاري مسجّل بالفعل. يمكنك إدارة حساب واحد فقط لكل مستخدم.',
+    'go_to_business' => 'الذهاب إلى نشاطي التجاري',
 
     // Language
     'language' => 'اللغة',

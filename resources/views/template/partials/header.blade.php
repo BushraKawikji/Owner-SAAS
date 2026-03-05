@@ -44,7 +44,7 @@
 
             {{-- Mobile: Menu button + hamburger (visible below lg) --}}
             <div class="d-flex d-lg-none align-items-center gap-2">
-                <a href="#" class="btn btn-outline-dark btn-sm rounded-2 fw-semibold btn-mobile-menu-cta">{{ __('messages.menu') }}</a>
+                <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn btn-outline-dark btn-sm rounded-2 fw-semibold btn-mobile-menu-cta">{{ __('messages.menu') }}</a>
                 <button class="btn p-0 border-0 text-dark fs-3 lh-1" type="button" data-bs-toggle="offcanvas"
                     data-bs-target="#mobileMenu" aria-controls="mobileMenu" aria-label="{{ __('messages.open_menu') }}">
                     <i class="bi bi-list"></i>
@@ -66,7 +66,7 @@
 
         <div class="offcanvas-body">
             <ul class="navbar-nav">
-                <x-template::header-nav-link :mobile="true">{{ __('messages.menu') }}</x-template::header-nav-link>
+                <x-template::header-nav-link :mobile="true" :href="route('menu', ['locale' => app()->getLocale()])">{{ __('messages.menu') }}</x-template::header-nav-link>
                 <x-template::header-nav-link :mobile="true">{{ __('messages.catering') }}</x-template::header-nav-link>
                 <x-template::header-nav-link :mobile="true">{{ __('messages.locations') }}</x-template::header-nav-link>
                 <x-template::header-nav-link :mobile="true">{{ __('messages.about_us') }}</x-template::header-nav-link>

@@ -123,7 +123,13 @@ return [
     'pickup' => 'Pickup',
     'delivery' => 'Delivery',
     'closed' => 'Closed',
+    'open_now' => 'Open',
     'ordering_not_available' => 'Ordering not available',
+
+    // Business exists dialog
+    'business_exists_title' => 'Business Already Registered',
+    'business_exists_message' => 'You have already registered a business. You can only have one business per account.',
+    'go_to_business' => 'Go to My Business',
 
     // Language
     'language' => 'Language',

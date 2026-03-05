@@ -3,8 +3,14 @@
         {{-- Top area: logo, nav links, order button --}}
         <div class="row align-items-start gy-3">
             <div class="col-12 col-lg-auto">
-                <a href="/">
-                    <img src="{{ asset('images/logo.png') }}" alt="{{ config('app.name', 'Restaurant') }}" style="height: 55px; width: auto;">
+                @php
+                    $footerBiz = $business ?? (auth()->check() ? \App\Models\Business::where('user_id', auth()->id())->first() : null);
+                    $footerLogo = ($footerBiz && $footerBiz->logo)
+                        ? (Str::startsWith($footerBiz->logo, ['http://', 'https://']) ? $footerBiz->logo : asset($footerBiz->logo))
+                        : asset('images/logo.png');
+                @endphp
+                <a href="{{ locale_url('/') }}">
+                    <img src="{{ $footerLogo }}" alt="{{ config('app.name', 'Restaurant') }}" style="height: 55px; width: auto;">
                 </a>
             </div>
 

@@ -38,7 +38,9 @@ Route::group([
     })->name('menu');
 
     Route::get('/find-business', function () {
-        return view('owner.onboarding.find-business');
+        $hasExisting = Business::where('user_id', auth()->id())->exists();
+
+        return view('owner.onboarding.find-business', ['hasExistingBusiness' => $hasExisting]);
     })->middleware('auth')->name('find-business');
 
     Route::get('/dashboard', function () {

@@ -57,6 +57,29 @@
         </div>
     </div>
 
+    {{-- Business exists dialog (hidden by default) --}}
+    <div class="find-biz__overlay d-none" id="bizExistsOverlay">
+        <div class="find-biz__dialog bg-white rounded-4 shadow-lg p-4 p-sm-5" style="max-width: 440px; width: 100%;">
+            <div class="text-center">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 64px; height: 64px; background: #fff3cd;">
+                    <i class="bi bi-building-exclamation" style="font-size: 1.7rem; color: #997404;"></i>
+                </div>
+                <h3 class="fw-bold mb-2" style="font-family: var(--font-display); font-size: 1.3rem;">
+                    {{ __('messages.business_exists_title') }}
+                </h3>
+                <p class="text-muted mb-4" style="font-size: 0.9rem; line-height: 1.6;">
+                    {{ __('messages.business_exists_message') }}
+                </p>
+                <a href="{{ route('home', ['locale' => app()->getLocale()]) }}"
+                   class="btn btn-dark rounded-pill fw-semibold px-4 py-2 w-100" style="font-size: 0.92rem;">
+                    {{ __('messages.go_to_business') }}
+                    <i class="bi bi-arrow-{{ app()->getLocale() === 'ar' ? 'left' : 'right' }} ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
     {{-- Processing panel (hidden by default) --}}
     <div class="find-biz bg-white rounded-4 shadow-sm p-4 p-sm-5 w-100 d-none" style="max-width: 600px;" id="processingPanel">
         <div class="text-center mb-4">
@@ -304,12 +327,22 @@ document.addEventListener('DOMContentLoaded', function () {
         .catch(function (err) {
             stepTimeoutIds.forEach(clearTimeout);
             processingPanel.classList.add('d-none');
-            searchPanel.classList.remove('d-none');
-            alert(err.message);
+
+            if (err.message && err.message.indexOf('already') !== -1) {
+                document.getElementById('bizExistsOverlay').classList.remove('d-none');
+            } else {
+                searchPanel.classList.remove('d-none');
+                alert(err.message);
+            }
         });
     }
 
     input.addEventListener('input', handleSearch);
+
+    if (@json($hasExistingBusiness ?? false)) {
+        searchPanel.classList.add('d-none');
+        document.getElementById('bizExistsOverlay').classList.remove('d-none');
+    }
 });
 </script>
 </body>

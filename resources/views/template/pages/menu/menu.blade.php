@@ -13,6 +13,7 @@
             ? ($locale === 'ar' ? ($biz->address_ar ?? $biz->address_en) : ($biz->address_en ?? $biz->address_ar))
             : '12440 Woodside Ave, Lakeside, CA';
         $currency = 'SAR';
+        $openingHours = $biz->opening_hours ?? null;
     @endphp
 
     {{-- Restaurant info banner --}}
@@ -23,8 +24,8 @@
                 <i class="bi bi-geo-alt-fill text-danger"></i>
                 {{ $bizAddress }}
             </span>
-            <span class="menu-info__status">
-                <i class="bi bi-clock"></i> <span class="text-danger fw-semibold">{{ __('messages.closed') }}</span>
+            <span class="menu-info__status" id="menuOpenStatus">
+                <i class="bi bi-clock"></i> <span id="menuStatusLabel" class="fw-semibold">{{ __('messages.closed') }}</span>
             </span>
         </div>
         <div class="menu-info__order-options">
@@ -111,6 +112,63 @@
         document.addEventListener('DOMContentLoaded', function() {
             var startOrderText = @json(__('messages.start_order'));
             var viewCartText = @json(__('messages.view_cart'));
+
+            (function updateOpenClosedStatus() {
+                var openingHours = @json($openingHours);
+                var openText = @json(__('messages.open_now'));
+                var closedText = @json(__('messages.closed'));
+                var label = document.getElementById('menuStatusLabel');
+                var wrapper = document.getElementById('menuOpenStatus');
+                if (!label || !openingHours || !Array.isArray(openingHours)) return;
+
+                var now = new Date();
+                var jsDay = now.getDay();
+                var dayMap = {0: 6, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5};
+                var hoursString = openingHours[dayMap[jsDay]] || '';
+                var parts = hoursString.split(': ');
+                var timeRange = parts.length > 1 ? parts.slice(1).join(': ') : hoursString;
+
+                if (!timeRange || /closed/i.test(timeRange) || /مغلق/i.test(timeRange)) {
+                    label.textContent = closedText;
+                    label.className = 'fw-semibold text-danger';
+                    return;
+                }
+
+                if (/open\s*24\s*hours/i.test(timeRange) || /24\s*ساعة/i.test(timeRange)) {
+                    label.textContent = openText;
+                    label.className = 'fw-semibold text-success';
+                    return;
+                }
+
+                var ranges = timeRange.split(',');
+                var isOpen = false;
+                var nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+                for (var r = 0; r < ranges.length; r++) {
+                    var match = ranges[r].trim().match(/(\d{1,2}):(\d{2})\s*(AM|PM|am|pm)?\s*[\u2013\-–]\s*(\d{1,2}):(\d{2})\s*(AM|PM|am|pm)?/);
+                    if (!match) continue;
+
+                    var startH = parseInt(match[1]), startM = parseInt(match[2]), startP = (match[3] || '').toUpperCase();
+                    var endH = parseInt(match[4]), endM = parseInt(match[5]), endP = (match[6] || '').toUpperCase();
+
+                    if (startP === 'PM' && startH !== 12) startH += 12;
+                    if (startP === 'AM' && startH === 12) startH = 0;
+                    if (endP === 'PM' && endH !== 12) endH += 12;
+                    if (endP === 'AM' && endH === 12) endH = 0;
+
+                    var startMin = startH * 60 + startM;
+                    var endMin = endH * 60 + endM;
+
+                    if (endMin <= startMin) {
+                        if (nowMinutes >= startMin || nowMinutes < endMin) { isOpen = true; break; }
+                    } else {
+                        if (nowMinutes >= startMin && nowMinutes < endMin) { isOpen = true; break; }
+                    }
+                }
+
+                label.textContent = isOpen ? openText : closedText;
+                label.className = isOpen ? 'fw-semibold text-success' : 'fw-semibold text-danger';
+            })();
             const sections = document.querySelectorAll('.menu-section[data-category]');
             const sidebarNav = document.getElementById('sidebarNav');
             const mobileCategoryList = document.getElementById('mobileCategoryList');
