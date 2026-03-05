@@ -1,10 +1,26 @@
+@php
+    $locale = app()->getLocale();
+    $biz = $business ?? null;
+    $bizName = $biz ? ($locale === 'ar' ? ($biz->name_ar ?? $biz->name_en) : ($biz->name_en ?? $biz->name_ar)) : __('messages.restaurant_name');
+    $bizCity = $biz ? ($locale === 'ar' ? ($biz->city_ar ?? $biz->city_en) : ($biz->city_en ?? $biz->city_ar)) : __('messages.restaurant_city');
+    $bizAddress = $biz ? ($locale === 'ar' ? ($biz->address_ar ?? $biz->address_en) : ($biz->address_en ?? $biz->address_ar)) : null;
+    $bizPhone = $biz->phone_number ?? null;
+    $bizLat = $biz->latitude ?? null;
+    $bizLng = $biz->longitude ?? null;
+    $mapsUrl = ($bizLat && $bizLng) ? "https://maps.google.com/?q={$bizLat},{$bizLng}" : 'https://maps.google.com';
+    $embedUrl = ($bizLat && $bizLng)
+        ? "https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d3000!2d{$bizLng}!3d{$bizLat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sus"
+        : "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3046.5!2d-75.2224!3d40.1545!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNDBcdTAwYjAwOScxNi4yIk4gNzVcdTAwYjAxMyc0MC42Ilc!5e0!3m2!1sen!2sus!4v1600000000000";
+    $openingHours = $biz->opening_hours ?? null;
+@endphp
+
 <section class="py-4 py-lg-5">
     <div class="container">
         <div class="d-flex flex-column flex-lg-row rounded-4 overflow-hidden" style="background: #f7f7f7;">
             {{-- Map (hidden on mobile) --}}
             <div class="location__map d-none d-lg-block">
                 <iframe
-                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3046.5!2d-75.2224!3d40.1545!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNDBcdTAwYjAwOScxNi4yIk4gNzVcdTAwYjAxMyc0MC42Ilc!5e0!3m2!1sen!2sus!4v1600000000000"
+                    src="{{ $embedUrl }}"
                     width="100%" height="100%" style="border:0; display:block;" allowfullscreen="" loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade">
                 </iframe>
@@ -17,10 +33,10 @@
                     {{-- Desktop: title + get directions in a row --}}
                     <div class="d-none d-lg-flex align-items-start justify-content-between gap-2">
                         <div>
-                            <p class="text-muted mb-1" style="font-size: 0.85rem;">{{ __('messages.restaurant_name') }}</p>
-                            <h3 class="fw-bold mb-0" style="font-size: 1.35rem;">{{ __('messages.restaurant_city') }}</h3>
+                            <p class="text-muted mb-1" style="font-size: 0.85rem;">{{ $bizName }}</p>
+                            <h3 class="fw-bold mb-0" style="font-size: 1.35rem;">{{ $bizCity }}</h3>
                         </div>
-                        <a href="https://maps.google.com" target="_blank"
+                        <a href="{{ $mapsUrl }}" target="_blank"
                             class="btn btn-outline-dark btn-sm rounded-2 fw-semibold"
                             style="font-size: 0.82rem; padding: 0.45rem 1rem;">
                             {{ __('messages.get_directions') }} &rarr;
@@ -29,34 +45,38 @@
 
                     {{-- Mobile: title + stacked info --}}
                     <div class="d-lg-none">
-                        <p class="text-muted mb-1" style="font-size: 0.85rem;">{{ __('messages.restaurant_name') }}</p>
-                        <h3 class="fw-bold mb-3" style="font-size: 1.35rem;">{{ __('messages.restaurant_city') }}</h3>
+                        <p class="text-muted mb-1" style="font-size: 0.85rem;">{{ $bizName }}</p>
+                        <h3 class="fw-bold mb-3" style="font-size: 1.35rem;">{{ $bizCity }}</h3>
 
-                        <div class="mb-3">
-                            <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.address') }}</span>
-                            <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">60 E Butler Ave</p>
-                            <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">Ambler, PA 19002</p>
-                        </div>
+                        @if($bizAddress)
+                            <div class="mb-3">
+                                <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.address') }}</span>
+                                <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">{{ $bizAddress }}</p>
+                            </div>
+                        @endif
 
-                        <div class="mb-0">
-                            <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.contacts') }}</span>
-                            <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">(215) 540-0237</p>
-                            <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">saffronbala@gmail.com</p>
-                        </div>
+                        @if($bizPhone)
+                            <div class="mb-0">
+                                <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.contacts') }}</span>
+                                <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">{{ $bizPhone }}</p>
+                            </div>
+                        @endif
                     </div>
 
                     {{-- Desktop: address + contacts side by side --}}
                     <div class="d-none d-lg-flex gap-5">
-                        <div>
-                            <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.address') }}</span>
-                            <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">60 E Butler Ave</p>
-                            <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">Ambler, PA 19002</p>
-                        </div>
-                        <div>
-                            <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.contacts') }}</span>
-                            <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">(215) 540-0237</p>
-                            <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">saffronbala@gmail.com</p>
-                        </div>
+                        @if($bizAddress)
+                            <div>
+                                <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.address') }}</span>
+                                <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">{{ $bizAddress }}</p>
+                            </div>
+                        @endif
+                        @if($bizPhone)
+                            <div>
+                                <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.contacts') }}</span>
+                                <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">{{ $bizPhone }}</p>
+                            </div>
+                        @endif
                     </div>
                 </div>
 
@@ -64,13 +84,32 @@
                 <div class="location__view d-flex flex-column gap-3" id="locationViewHours">
                     <table class="table table-borderless mb-0" style="font-size: 0.88rem; --bs-table-bg: transparent;">
                         <tbody>
-                            <tr data-day="0"><td class="pe-5" style="width:140px;">{{ __('messages.sunday') }}</td><td>12:00 PM - 9:00 PM</td></tr>
-                            <tr data-day="1"><td class="pe-5">{{ __('messages.monday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                            <tr data-day="2"><td class="pe-5">{{ __('messages.tuesday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                            <tr data-day="3"><td class="pe-5">{{ __('messages.wednesday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                            <tr data-day="4"><td class="pe-5">{{ __('messages.thursday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                            <tr data-day="5"><td class="pe-5">{{ __('messages.friday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                            <tr data-day="6"><td class="pe-5">{{ __('messages.saturday') }}</td><td>12:00 PM - 9:00 PM</td></tr>
+                            @if($openingHours && is_array($openingHours))
+                                {{-- Google returns weekdayDescriptions starting from Monday (index 0 = Mon … 6 = Sun) --}}
+                                @php
+                                    $dayMap = [1, 2, 3, 4, 5, 6, 0];
+                                @endphp
+                                @foreach($openingHours as $idx => $hours)
+                                    @php
+                                        $parts = explode(': ', $hours, 2);
+                                        $dayName = $parts[0] ?? '';
+                                        $dayHours = $parts[1] ?? $hours;
+                                        $jsDayIndex = $dayMap[$idx] ?? $idx;
+                                    @endphp
+                                    <tr data-day="{{ $jsDayIndex }}">
+                                        <td class="pe-5" style="width:140px;">{{ $dayName }}</td>
+                                        <td>{{ $dayHours }}</td>
+                                    </tr>
+                                @endforeach
+                            @else
+                                <tr data-day="0"><td class="pe-5" style="width:140px;">{{ __('messages.sunday') }}</td><td>12:00 PM - 9:00 PM</td></tr>
+                                <tr data-day="1"><td class="pe-5">{{ __('messages.monday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
+                                <tr data-day="2"><td class="pe-5">{{ __('messages.tuesday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
+                                <tr data-day="3"><td class="pe-5">{{ __('messages.wednesday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
+                                <tr data-day="4"><td class="pe-5">{{ __('messages.thursday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
+                                <tr data-day="5"><td class="pe-5">{{ __('messages.friday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
+                                <tr data-day="6"><td class="pe-5">{{ __('messages.saturday') }}</td><td>12:00 PM - 9:00 PM</td></tr>
+                            @endif
                         </tbody>
                     </table>
                 </div>
@@ -100,7 +139,7 @@
                             <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn btn-order-online d-block w-100 text-center" style="padding: 0.7rem 1rem;">
                                 {{ __('messages.order_now') }} <i class="bi bi-chevron-right small"></i>
                             </a>
-                            <a href="https://maps.google.com" target="_blank"
+                            <a href="{{ $mapsUrl }}" target="_blank"
                                 class="btn btn-outline-dark d-block w-100 text-center rounded-3 fw-semibold"
                                 style="padding: 0.7rem 1rem; font-size: 0.88rem;">
                                 {{ __('messages.get_directions') }} &rarr;
@@ -124,9 +163,10 @@
 
             rows.forEach(function(row) {
                 var day = parseInt(row.getAttribute('data-day'));
+                var cells = row.querySelectorAll('td');
                 if (day === today) {
                     row.classList.add('fw-bold', 'text-dark');
-                    todayHours = row.querySelectorAll('td')[1].textContent.trim();
+                    todayHours = cells.length > 1 ? cells[1].textContent.trim() : cells[0].textContent.trim();
                 } else {
                     row.classList.add('text-secondary');
                 }

@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     @if(app()->getLocale() === 'ar')
-        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
     @else
         <link
             href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap"
@@ -33,7 +33,7 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('login') }}" novalidate>
+            <form method="POST" action="{{ route('login', ['locale' => app()->getLocale()]) }}" novalidate>
                 @csrf
 
                 {{-- Email Address --}}
@@ -82,7 +82,7 @@
                         </label>
                     </div>
                     @if (Route::has('password.request'))
-                        <a href="{{ route('password.request') }}" class="text-decoration-none fw-semibold"
+                        <a href="{{ route('password.request', ['locale' => app()->getLocale()]) }}" class="text-decoration-none fw-semibold"
                             style="font-size: 0.82rem; color: var(--color-primary);">
                             {{ __('messages.forgot_password') }}
                         </a>
@@ -99,7 +99,7 @@
             {{-- Register link --}}
             <p class="text-center mt-4 mb-0" style="font-size: 0.88rem;">
                 {{ __('messages.no_account') }}
-                <a href="{{ route('register') }}" class="fw-semibold text-decoration-none"
+                <a href="{{ route('register', ['locale' => app()->getLocale()]) }}" class="fw-semibold text-decoration-none"
                     style="color: var(--color-primary);">{{ __('messages.create_one') }}</a>
             </p>
         </div>

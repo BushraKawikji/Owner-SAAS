@@ -18,7 +18,7 @@ class EnsureOnboardingCompleted
         if (
             Auth::check() && is_null(Auth::user()->business_structure) && ! $request->routeIs('onboarding.*')
         ) {
-            return redirect()->route('onboarding.select');
+            return redirect()->route('onboarding.select', ['locale' => app()->getLocale()]);
         }
 
         return $next($request);

@@ -999,9 +999,8 @@ class MenuScraperService
                 }
 
                 $pictureUrl = $item['picture_url'] ?? null;
-                if ($pictureUrl !== null && (Str::startsWith($pictureUrl, 'http') || Str::startsWith($pictureUrl, '//'))) {
-                    $fullUrl = $this->normalizeUrl(Str::startsWith($pictureUrl, '//') ? 'https:' . $pictureUrl : $pictureUrl);
-                    $pictureUrl = $fullUrl !== null ? ($this->downloadAndStoreImage($fullUrl, 'food-images') ?? $fullUrl) : $pictureUrl;
+                if ($pictureUrl !== null && Str::startsWith($pictureUrl, '//')) {
+                    $pictureUrl = 'https:' . $pictureUrl;
                 }
 
                 MenuItem::create([

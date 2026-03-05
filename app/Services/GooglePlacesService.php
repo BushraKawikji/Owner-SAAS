@@ -9,7 +9,7 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class GooglePlacesService
 {
-    private const THROTTLE_MS = 150;
+    private const THROTTLE_MS = 50;
 
     private const MAX_SUGGESTIONS = 8;
 

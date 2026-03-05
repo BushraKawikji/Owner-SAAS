@@ -1,8 +1,14 @@
 <header class="menu-header" id="menuHeader">
     <div class="menu-header__inner">
         {{-- Logo --}}
+        @php
+                $headerBiz = $business ?? (auth()->check() ? \App\Models\Business::where('user_id', auth()->id())->first() : null);
+            $logoSrc = ($headerBiz && $headerBiz->logo)
+                ? (Str::startsWith($headerBiz->logo, ['http://', 'https://']) ? $headerBiz->logo : asset($headerBiz->logo))
+                : asset('images/logo.png');
+        @endphp
         <a class="menu-header__logo" href="{{ locale_url('/') }}">
-            <img src="{{ asset('images/logo.png') }}" alt="{{ config('app.name', 'Restaurant') }}">
+            <img src="{{ $logoSrc }}" alt="{{ config('app.name', 'Restaurant') }}">
         </a>
 
         {{-- Desktop right side --}}
@@ -22,7 +28,7 @@
                 </ul>
             </div>
 
-            <a href="#" class="menu-header__signin-btn">{{ __('messages.sign_in') }}</a>
+            <x-template::auth-buttons variant="menu" />
 
             <button class="menu-header__cart-btn" id="cartBtnDesktop" aria-label="{{ __('messages.cart') }}">
                 <i class="bi bi-cart3"></i>
@@ -32,7 +38,7 @@
 
         {{-- Mobile right side --}}
         <div class="menu-header__actions d-flex d-lg-none">
-            <a href="#" class="menu-header__signin-btn">{{ __('messages.sign_in') }}</a>
+            <x-template::auth-buttons variant="menu" />
         </div>
     </div>
 </header>

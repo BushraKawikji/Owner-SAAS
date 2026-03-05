@@ -10,7 +10,7 @@ class OnboardingController extends Controller
 {
     public function show(): View
     {
-        return view('onboarding');
+        return view('');
     }
 
     public function store(Request $request): RedirectResponse

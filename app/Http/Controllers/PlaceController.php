@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Business;
+use App\Services\BusinessSetupService;
 use App\Services\GooglePlacesService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,7 +12,8 @@ use Illuminate\Support\Facades\DB;
 class PlaceController extends Controller
 {
     public function __construct(
-        private readonly GooglePlacesService $placesService
+        private readonly GooglePlacesService $placesService,
+        private readonly BusinessSetupService $setupService,
     ) {}
 
     public function autocomplete(Request $request): JsonResponse
@@ -37,6 +39,8 @@ class PlaceController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        set_time_limit(600);
+
         $request->validate([
             'place_id' => ['required', 'string'],
         ]);
@@ -95,9 +99,12 @@ class PlaceController extends Controller
             return $business;
         });
 
+        $pipelineResult = $this->setupService->run($business);
+
         return response()->json([
             'success' => true,
-            'business' => $business->load('reviews'),
+            'business' => $business->fresh()->load('reviews'),
+            'pipeline' => $pipelineResult,
         ], 201);
     }
 }

@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     @if(app()->getLocale() === 'ar')
-        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
     @else
         <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     @endif
@@ -20,7 +20,8 @@
 
 <body class="bg-light">
 <section class="d-flex align-items-center justify-content-center" style="min-height: 100vh; padding: 2rem 1rem;">
-    <div class="find-biz bg-white rounded-4 shadow-sm p-4 p-sm-5 w-100" style="max-width: 600px;">
+    {{-- Search panel --}}
+    <div class="find-biz bg-white rounded-4 shadow-sm p-4 p-sm-5 w-100" style="max-width: 600px;" id="searchPanel">
 
         <h1 class="text-center fw-bold mb-1" style="font-family: var(--font-display); font-size: 1.85rem;">{{ __('messages.find_business_heading') }}</h1>
         <p class="text-center text-muted mb-4" style="font-size: 0.92rem;">{{ __('messages.find_business_subtitle') }}</p>
@@ -55,59 +56,64 @@
             <span class="text-muted" style="font-size: 0.8rem;" id="bizCount"></span>
         </div>
     </div>
+
+    {{-- Processing panel (hidden by default) --}}
+    <div class="find-biz bg-white rounded-4 shadow-sm p-4 p-sm-5 w-100 d-none" style="max-width: 600px;" id="processingPanel">
+        <div class="text-center mb-4">
+            <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+            <h2 class="fw-bold mb-1" style="font-family: var(--font-display); font-size: 1.5rem;" id="processingTitle">Setting up your restaurant</h2>
+            <p class="text-muted mb-0" style="font-size: 0.88rem;" id="processingSubtitle">This may take a few minutes. Please don't close this page.</p>
+        </div>
+
+        <div class="d-flex flex-column gap-3" id="processingSteps">
+            <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: #f8f9fa;" data-step="saving">
+                <div class="step-icon"><i class="bi bi-check-circle-fill text-success"></i></div>
+                <div class="flex-grow-1"><span class="fw-semibold" style="font-size: 0.9rem;">Saving business details</span></div>
+            </div>
+            <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: #f8f9fa;" data-step="brand">
+                <div class="step-icon"><div class="spinner-border spinner-border-sm text-primary" role="status"></div></div>
+                <div class="flex-grow-1"><span class="fw-semibold" style="font-size: 0.9rem;">Generating brand identity</span></div>
+            </div>
+            <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: #f8f9fa;" data-step="hs">
+                <div class="step-icon"><i class="bi bi-circle text-muted"></i></div>
+                <div class="flex-grow-1"><span class="fw-semibold" style="font-size: 0.9rem;">Searching delivery platforms</span></div>
+            </div>
+            <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: #f8f9fa;" data-step="menu">
+                <div class="step-icon"><i class="bi bi-circle text-muted"></i></div>
+                <div class="flex-grow-1"><span class="fw-semibold" style="font-size: 0.9rem;">Extracting menu data</span></div>
+            </div>
+        </div>
+    </div>
 </section>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var noResultsText = @json(__('messages.no_results'));
     var resultsFoundText = @json(__('messages.results_found'));
+    var csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
     var input = document.getElementById('bizSearch');
     var resultsEl = document.getElementById('bizResults');
     var loadingEl = document.getElementById('bizLoading');
     var footerEl = document.getElementById('bizFooter');
     var countEl = document.getElementById('bizCount');
-    var debounceTimer;
+    var currentController = null;
 
-    var mockData = [
-        {
-            name: 'Blue Bottle Coffee',
-            address: '1355 Market St, San Francisco, CA 94103',
-            rating: 4.8,
-            photo: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Ritual Coffee Roasters',
-            address: '2026 Union St, San Francisco, CA 94123',
-            rating: 4.3,
-            photo: 'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Sightglass Coffee',
-            address: '270 7th St, San Francisco, CA 94103',
-            rating: 4.6,
-            photo: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Philz Coffee',
-            address: '3101 24th St, San Francisco, CA 94110',
-            rating: 4.2,
-            photo: 'https://images.unsplash.com/photo-1453614512568-c4024d13c247?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Equator Coffees',
-            address: '986 Market St, San Francisco, CA 94102',
-            rating: 4.5,
-            photo: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Verve Coffee Roasters',
-            address: '2101 Market St, San Francisco, CA 94114',
-            rating: 4.4,
-            photo: 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=120&h=120&fit=crop'
-        }
-    ];
+    var defaultPhoto = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" fill="%23ccc" viewBox="0 0 16 16">' +
+        '<rect width="16" height="16" fill="%23f0f0f0"/>' +
+        '<path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z"/>' +
+        '<path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2h-12zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1h12z"/>' +
+        '</svg>'
+    );
+
+    function escapeHtml(text) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(text || ''));
+        return div.innerHTML;
+    }
 
     function renderStars(rating) {
+        if (!rating) return '';
         var full = Math.floor(rating);
         var half = (rating - full) >= 0.3;
         var html = '';
@@ -123,10 +129,10 @@ document.addEventListener('DOMContentLoaded', function () {
         return html;
     }
 
-    function renderResults(data) {
+    function renderResults(places) {
         loadingEl.classList.add('d-none');
 
-        if (!data.length) {
+        if (!places.length) {
             resultsEl.innerHTML = '<p class="text-center text-muted py-3" style="font-size:0.88rem;">' + noResultsText + '</p>';
             resultsEl.classList.remove('d-none');
             footerEl.classList.add('d-none');
@@ -135,17 +141,27 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         var html = '';
-        data.forEach(function (place) {
+        places.forEach(function (place) {
+            var name = escapeHtml(place.name);
+            var address = escapeHtml(place.address);
+            var photo = place.photo || defaultPhoto;
+            var ratingNum = place.rating ? parseFloat(place.rating).toFixed(1) : '';
+            var stars = place.rating ? renderStars(place.rating) : '';
+            var ratingHtml = ratingNum
+                ? '<div class="d-flex align-items-center gap-1 mt-1" style="font-size:0.75rem;">' +
+                      stars +
+                      '<span class="text-muted ms-1" style="font-size:0.8rem;">' + ratingNum + '</span>' +
+                  '</div>'
+                : '';
+
             html +=
-                '<div class="find-biz__result d-flex align-items-center gap-3 py-3">' +
-                    '<img src="' + place.photo + '" alt="' + place.name + '" class="find-biz__thumb rounded">' +
+                '<div class="find-biz__result d-flex align-items-center gap-3 py-3" ' +
+                     'role="button" data-place-id="' + escapeHtml(place.place_id) + '" style="cursor:pointer;">' +
+                    '<img src="' + photo + '" alt="' + name + '" class="find-biz__thumb rounded" onerror="this.src=\'' + defaultPhoto + '\'">' +
                     '<div class="flex-grow-1" style="min-width:0;">' +
-                        '<h6 class="mb-0 fw-bold" style="font-size:0.92rem;">' + place.name + '</h6>' +
-                        '<p class="mb-0 text-muted" style="font-size:0.8rem;">' + place.address + '</p>' +
-                        '<div class="d-flex align-items-center gap-1 mt-1" style="font-size:0.75rem;">' +
-                            renderStars(place.rating) +
-                            '<span class="text-muted ms-1" style="font-size:0.8rem;">' + place.rating + '</span>' +
-                        '</div>' +
+                        '<h6 class="mb-0 fw-bold" style="font-size:0.92rem;">' + name + '</h6>' +
+                        '<p class="mb-0 text-muted" style="font-size:0.8rem;">' + address + '</p>' +
+                        ratingHtml +
                     '</div>' +
                 '</div>';
         });
@@ -154,7 +170,13 @@ document.addEventListener('DOMContentLoaded', function () {
         resultsEl.classList.remove('d-none');
         footerEl.classList.remove('d-none');
         footerEl.classList.add('d-flex');
-        countEl.textContent = data.length + ' ' + resultsFoundText;
+        countEl.textContent = places.length + ' ' + resultsFoundText;
+
+        resultsEl.querySelectorAll('[data-place-id]').forEach(function (el) {
+            el.addEventListener('click', function () {
+                selectPlace(el.getAttribute('data-place-id'));
+            });
+        });
     }
 
     function handleSearch() {
@@ -169,25 +191,125 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        if (currentController) {
+            currentController.abort();
+        }
+        currentController = new AbortController();
+
         resultsEl.classList.add('d-none');
         footerEl.classList.add('d-none');
         footerEl.classList.remove('d-flex');
         loadingEl.classList.remove('d-none');
 
-        // TODO: Replace with real API call:
-        // fetch('/api/places/search?query=' + encodeURIComponent(query))
-        //     .then(function (r) { return r.json(); })
-        //     .then(function (data) { renderResults(data.results); });
+        fetch('/api/places/autocomplete?query=' + encodeURIComponent(query), {
+            signal: currentController.signal
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (placeIds) {
+            if (!placeIds.length) {
+                renderResults([]);
+                return;
+            }
 
-        setTimeout(function () {
-            renderResults(mockData);
-        }, 800);
+            var detailPromises = placeIds.map(function (item) {
+                return fetch('/api/places/' + encodeURIComponent(item.place_id) + '/details')
+                    .then(function (r) { return r.json(); })
+                    .catch(function () { return null; });
+            });
+
+            return Promise.all(detailPromises).then(function (details) {
+                var places = details.filter(function (d) { return d && d.name; });
+                renderResults(places);
+            });
+        })
+        .catch(function (err) {
+            if (err.name !== 'AbortError') {
+                loadingEl.classList.add('d-none');
+                resultsEl.innerHTML = '<p class="text-center text-danger py-3" style="font-size:0.88rem;">Something went wrong. Please try again.</p>';
+                resultsEl.classList.remove('d-none');
+            }
+        });
     }
 
-    input.addEventListener('input', function () {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(handleSearch, 300);
-    });
+    var searchPanel = document.getElementById('searchPanel');
+    var processingPanel = document.getElementById('processingPanel');
+
+    var stepTimers = [
+        { step: 'brand', delay: 0 },
+        { step: 'hs', delay: 15000 },
+        { step: 'menu', delay: 45000 },
+    ];
+    var stepTimeoutIds = [];
+
+    function setStepState(stepName, state) {
+        var el = document.querySelector('[data-step="' + stepName + '"] .step-icon');
+        if (!el) return;
+        if (state === 'active') {
+            el.innerHTML = '<div class="spinner-border spinner-border-sm text-primary" role="status"></div>';
+        } else if (state === 'done') {
+            el.innerHTML = '<i class="bi bi-check-circle-fill text-success"></i>';
+        } else if (state === 'error') {
+            el.innerHTML = '<i class="bi bi-exclamation-circle-fill text-warning"></i>';
+        }
+    }
+
+    function showProcessingPanel() {
+        searchPanel.classList.add('d-none');
+        processingPanel.classList.remove('d-none');
+
+        var prevStep = null;
+        stepTimers.forEach(function (t) {
+            var capturedPrev = prevStep;
+            var id = setTimeout(function () {
+                if (capturedPrev) setStepState(capturedPrev, 'done');
+                setStepState(t.step, 'active');
+            }, t.delay);
+            stepTimeoutIds.push(id);
+            prevStep = t.step;
+        });
+    }
+
+    function finishProcessingSteps() {
+        stepTimeoutIds.forEach(clearTimeout);
+        ['brand', 'hs', 'menu'].forEach(function (s) { setStepState(s, 'done'); });
+    }
+
+    function selectPlace(placeId) {
+        showProcessingPanel();
+
+        fetch('/api/places/store', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ place_id: placeId })
+        })
+        .then(function (r) {
+            if (r.status === 409) {
+                return r.json().then(function (data) { throw new Error(data.error || 'Business already registered.'); });
+            }
+            if (!r.ok) {
+                throw new Error('Failed to save business.');
+            }
+            return r.json();
+        })
+        .then(function () {
+            finishProcessingSteps();
+            setTimeout(function () {
+                window.location.href = @json(route('home', ['locale' => app()->getLocale()]));
+            }, 800);
+        })
+        .catch(function (err) {
+            stepTimeoutIds.forEach(clearTimeout);
+            processingPanel.classList.add('d-none');
+            searchPanel.classList.remove('d-none');
+            alert(err.message);
+        });
+    }
+
+    input.addEventListener('input', handleSearch);
 });
 </script>
 </body>

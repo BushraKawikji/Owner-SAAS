@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     @if(app()->getLocale() === 'ar')
-        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
     @else
         <link
             href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap"
@@ -27,7 +27,7 @@
             <h1 class="text-center fw-bold mb-1" style="font-size: 1.65rem;">{{ __('messages.create_account_heading') }}</h1>
             <p class="text-center text-muted mb-4" style="font-size: 0.92rem;">{{ __('messages.create_account_subtitle') }}</p>
 
-            <form method="POST" action="{{ route('register') }}" id="registerForm" novalidate>
+            <form method="POST" action="{{ route('register', ['locale' => app()->getLocale()]) }}" id="registerForm" novalidate>
                 @csrf
 
                 {{-- Full Name --}}
@@ -128,7 +128,7 @@
             {{-- Sign in link --}}
             <p class="text-center mt-4 mb-0" style="font-size: 0.88rem;">
                 {{ __('messages.already_have_account') }}
-                <a href="{{ route('login') }}" class="fw-semibold text-decoration-none"
+                <a href="{{ route('login', ['locale' => app()->getLocale()]) }}" class="fw-semibold text-decoration-none"
                     style="color: var(--color-primary);">{{ __('messages.sign_in') }}</a>
             </p>
         </div>

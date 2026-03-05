@@ -7,6 +7,7 @@
 :root {
     --color-primary: #427A43;
     --color-primary-hover: #005F02;
+    --color-primary-light: #5a9a5b;
     --color-dark: #1a1a1a;
     --color-white: #ffffff;
     --font-display: 'Playfair Display', Georgia, serif;
@@ -47,22 +48,38 @@ body {
 }
 
 .header-logo {
-    height: 70px;
+    height: 3.125rem;
     width: auto;
     object-fit: contain;
 }
 
 .site-header .nav-link {
     color: var(--color-dark);
+    font-size: 0.95rem;
     transition: color 0.2s ease;
 }
 
-.btn-sign-in {
-    border: 1.5px solid var(--color-primary);
+.btn-menu-link {
+    color: #555 !important;
+    padding: 0.5rem 1rem;
     border-radius: 10px;
-    padding: 0.4rem 1.25rem;
-    font-size: 0.88rem;
-    color: var(--color-primary);
+    background: transparent;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-menu-link:hover,
+.btn-menu-link:focus {
+    background-color: #f0f0f0;
+    color: var(--color-dark) !important;
+}
+
+.btn-sign-in {
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    padding: 0.55rem 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-dark);
     background: transparent;
     transition: all 0.35s ease;
 }
@@ -74,8 +91,9 @@ body {
 
 .btn-sign-in:hover,
 .btn-sign-in:focus {
-    border-color: var(--color-primary-hover) !important;
-    color: var(--color-primary-hover) !important;
+    background-color: #f5f5f5;
+    border-color: #bbb;
+    color: var(--color-dark);
 }
 
 
@@ -86,11 +104,11 @@ body {
     background-color: var(--color-primary);
     color: var(--color-white);
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: 0.95rem;
     border: 2px solid var(--color-primary);
     border-radius: 10px;
     padding: 0.55rem 1.25rem;
-    transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+    transition: background-color 0.25s ease, border-color 0.25s ease;
     white-space: nowrap;
 }
 
@@ -99,11 +117,6 @@ body {
     background-color: var(--color-primary-hover);
     border-color: var(--color-primary-hover);
     color: var(--color-white);
-    transform: translateY(-1px);
-}
-
-.btn-order-online:active {
-    transform: translateY(0);
 }
 
 
@@ -170,7 +183,7 @@ body {
 }
 
 .popular-items__card:hover {
-    transform: scale(1.05);
+    transform: scale(1.02);
 }
 
 .popular-items__card:active img {
@@ -198,6 +211,10 @@ body {
 .featured__card {
     flex: 0 0 240px;
     scroll-snap-align: start;
+}
+
+.featured__card .position-relative {
+    border-radius: 25px !important;
 }
 
 .featured__plus {
@@ -515,19 +532,19 @@ body {
 }
 
 .menu-header__more-btn {
-    background: none;
+    background: transparent;
     border: none;
     font-size: 0.9rem;
     font-weight: 500;
     color: var(--color-dark);
     cursor: pointer;
-    padding: 6px 12px;
-    border-radius: 6px;
+    padding: 8px 16px;
+    border-radius: 10px;
     transition: background 0.15s;
 }
 
 .menu-header__more-btn:hover {
-    background: #f5f5f5;
+    background: #f0f0f0;
 }
 
 .menu-header__more-btn::after {
@@ -537,20 +554,21 @@ body {
 .menu-header__signin-btn {
     display: inline-flex;
     align-items: center;
-    padding: 7px 18px;
-    border: 1.5px solid #222;
-    border-radius: 24px;
-    font-size: 0.88rem;
+    padding: 8px 20px;
+    background: transparent;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    font-size: 0.9rem;
     font-weight: 600;
     color: var(--color-dark);
     text-decoration: none;
-    transition: background 0.15s, color 0.15s;
+    transition: background 0.15s;
     white-space: nowrap;
 }
 
 .menu-header__signin-btn:hover {
-    background: var(--color-dark);
-    color: #fff;
+    background: #f0f0f0;
+    color: var(--color-dark);
 }
 
 .menu-header__cart-btn {
@@ -558,20 +576,19 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
-    background: none;
-    border: 1.5px solid #ddd;
-    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    background: transparent;
+    border: 1px solid #ccc;
+    border-radius: 10px;
     font-size: 1.15rem;
     color: var(--color-dark);
     cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
+    transition: background 0.15s;
 }
 
 .menu-header__cart-btn:hover {
-    border-color: var(--color-dark);
-    background: #f9f9f9;
+    background: #f0f0f0;
 }
 
 .menu-header__cart-count {
@@ -1657,11 +1674,11 @@ body {
    RTL SUPPORT (Arabic)
    ============================================================================= */
 [dir="rtl"] body {
-    font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
 }
 
 [dir="rtl"] {
-    --font-body: 'Cairo', system-ui, -apple-system, sans-serif;
+    --font-body: 'Tajawal', system-ui, -apple-system, sans-serif;
 }
 
 [dir="rtl"] .hero__content {

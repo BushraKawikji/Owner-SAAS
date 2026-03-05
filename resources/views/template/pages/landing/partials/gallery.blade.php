@@ -1,45 +1,61 @@
+@php
+    $locale = app()->getLocale();
+    $galleryItems = collect();
+
+    if ($business ?? false) {
+        $latestSource = $business->contentSources()
+            ->with(['menuCategories.items'])
+            ->latest()
+            ->first();
+
+        if ($latestSource) {
+            $galleryItems = $latestSource->menuCategories
+                ->flatMap->items
+                ->filter(fn ($i) => $i->picture_url)
+                ->take(6)
+                ->values();
+        }
+    }
+
+    $fallbackGallery = [
+        ['img' => 'popular-1.jpg', 'alt' => 'Chicken Enchiladas'],
+        ['img' => 'popular-2.jpg', 'alt' => 'Beef Fajitas'],
+        ['img' => 'popular-3.jpg', 'alt' => 'Street Tacos'],
+        ['img' => 'popular-4.jpg', 'alt' => 'Loaded Burrito'],
+        ['img' => 'popular-5.jpg', 'alt' => 'Pozole Rojo'],
+        ['img' => 'popular-6.jpg', 'alt' => 'Churros'],
+    ];
+@endphp
+
 <section class="py-4 py-lg-5">
     <div class="container">
         <h2 class="fw-bold mb-1" style="font-size: 1.55rem;">{{ __('messages.popular_heading') }}</h2>
         <p class="text-muted mb-4" style="font-size: 0.9rem;">{{ __('messages.popular_subtext') }}</p>
 
         <div class="row g-2 g-md-3 popular-items__grid">
-            <div class="col-6 col-md-4">
-                <button type="button" class="popular-items__card w-100" data-gallery-index="0">
-                    <img src="{{ asset('images/popular-1.jpg') }}" alt="Chicken Enchiladas"
-                        class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
-                </button>
-            </div>
-            <div class="col-6 col-md-4">
-                <button type="button" class="popular-items__card w-100" data-gallery-index="1">
-                    <img src="{{ asset('images/popular-2.jpg') }}" alt="Beef Fajitas"
-                        class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
-                </button>
-            </div>
-            <div class="col-6 col-md-4">
-                <button type="button" class="popular-items__card w-100" data-gallery-index="2">
-                    <img src="{{ asset('images/popular-3.jpg') }}" alt="Street Tacos"
-                        class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
-                </button>
-            </div>
-            <div class="col-6 col-md-4">
-                <button type="button" class="popular-items__card w-100" data-gallery-index="3">
-                    <img src="{{ asset('images/popular-4.jpg') }}" alt="Loaded Burrito"
-                        class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
-                </button>
-            </div>
-            <div class="col-6 col-md-4">
-                <button type="button" class="popular-items__card w-100" data-gallery-index="4">
-                    <img src="{{ asset('images/popular-5.jpg') }}" alt="Pozole Rojo"
-                        class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
-                </button>
-            </div>
-            <div class="col-6 col-md-4">
-                <button type="button" class="popular-items__card w-100" data-gallery-index="5">
-                    <img src="{{ asset('images/popular-6.jpg') }}" alt="Churros"
-                        class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
-                </button>
-            </div>
+            @if($galleryItems->isNotEmpty())
+                @foreach($galleryItems as $idx => $item)
+                    @php
+                        $itemName = $locale === 'ar' ? ($item->name_ar ?? $item->name_en) : ($item->name_en ?? $item->name_ar);
+                        $imgSrc = Str::startsWith($item->picture_url, 'http') ? $item->picture_url : asset($item->picture_url);
+                    @endphp
+                    <div class="col-6 col-md-4">
+                        <button type="button" class="popular-items__card w-100" data-gallery-index="{{ $idx }}">
+                            <img src="{{ $imgSrc }}" alt="{{ $itemName }}"
+                                class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
+                        </button>
+                    </div>
+                @endforeach
+            @else
+                @foreach($fallbackGallery as $idx => $item)
+                    <div class="col-6 col-md-4">
+                        <button type="button" class="popular-items__card w-100" data-gallery-index="{{ $idx }}">
+                            <img src="{{ asset('images/' . $item['img']) }}" alt="{{ $item['alt'] }}"
+                                class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
+                        </button>
+                    </div>
+                @endforeach
+            @endif
         </div>
     </div>
     <div class="gallery-lightbox" id="galleryLightbox" aria-hidden="true">
