@@ -11,15 +11,31 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
+/**
+ * Menu scraper: fetches full raw HTML (direct HTTP GET with browser User-Agent), extracts branding
+ * via regex (JSON-LD logo), then menu items via chunked parallel GPT-4o extraction. Validates
+ * completeness and fills missing fields (including AI-generated logo/item images) before persisting.
+ *
+ * Flow: Fetch HTML (cap 120k chars) → Branding extraction (logo from schema.image, download & store path) →
+ * Chunk HTML (40k chars each) → Parallel GPT-4o extraction (name_ar/en, description, price, picture_url, category) →
+ * Validate/complete missing elements → Persist categories/items (remote images downloaded, AI images generated & stored).
+ *
+ * When no HungerStation link exists: use website_url and GPT web search to find menu page URL, then same pipeline.
+ * When no link at all: handled separately (caller provides mechanism).
+ */
 class MenuScraperService
 {
-    private const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+    /** Real browser User-Agent to avoid bot detection; no headless browser. */
+    private const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
 
-    private const HTML_CAP = 240_000;
+    /** Full HTML string capped at 120k chars (covers entire menu section). */
+    private const HTML_CAP = 120_000;
 
+    /** Chunk size for parallel GPT extraction (~8k tokens each). */
     private const CHUNK_SIZE = 40_000;
 
-    private const CHUNK_STRIDE = 32_000;
+    /** OpenAI request timeout; keep under 1 minute (platform restriction). */
+    private const OPENAI_TIMEOUT_SECONDS = 55;
 
     private const OPENAI_CHAT_URL = 'https://api.openai.com/v1/chat/completions';
 
@@ -28,6 +44,12 @@ class MenuScraperService
     private const OPENAI_IMAGE_URL = 'https://api.openai.com/v1/images/generations';
 
     private const MIN_HTML_CONTENT_LENGTH = 2000;
+
+    /** Minimum visible text length (after stripping script/style) to consider the page valid. */
+    private const MIN_VISIBLE_TEXT_LENGTH = 300;
+
+    /** For official website: accept HTML if raw length >= this (SPAs often have little visible text). */
+    private const MIN_HTML_LENGTH_OFFICIAL_WEBSITE = 1000;
 
     private const ITEM_IMAGE_PROMPT = 'Professional food photography of "%s", Saudi Arabian cuisine. Overhead shot on a clean white plate, restaurant menu style, natural daylight lighting, high resolution, no text, no watermarks, photorealistic.';
 
@@ -111,38 +133,131 @@ class MenuScraperService
     }
 
     /**
-     * Extract menu and branding from the business official website. Does not fetch website_url directly:
-     * searches for the menu page on the site via OpenAI web search, fetches the discovered URL,
-     * validates the HTML has real content, then runs the same extraction pipeline.
+     * Official website scraping only. Steps:
+     * 1) Resolve menu URL (GPT search → common paths like /menu, /food → else base website_url).
+     * 2) Fetch full raw HTML via direct HTTP GET with browser User-Agent.
+     * 3) Accept HTML if non-empty and length >= MIN_HTML_LENGTH_OFFICIAL_WEBSITE (no visible-text requirement; SPAs ok).
+     * 4) Extract branding (logo from JSON-LD, download and store path), then menu items (chunked parallel GPT-4o).
+     * 5) Validate/complete missing fields and persist. Returns true if menu data was persisted.
      */
-    public function extractOfficialWebsite(Business $business): void
+    public function extractOfficialWebsite(Business $business): bool
     {
         $baseUrl = $business->website_url;
         if (empty($baseUrl)) {
-            Log::info('MenuScraper: website_url empty', ['business_id' => $business->id]);
+            Log::info('MenuScraper [website]: website_url empty', ['business_id' => $business->id]);
 
-            return;
+            return false;
         }
 
-        $menuPageUrl = $this->searchOfficialWebsiteMenuUrl($business);
-        $urlToFetch = $menuPageUrl ?? $baseUrl;
+        $baseUrl = rtrim($baseUrl, '/');
 
+        // Step 1: Resolve URL to fetch (menu page or base)
+        $urlToFetch = $this->resolveOfficialWebsiteMenuUrl($business, $baseUrl);
+        Log::info('MenuScraper [website]: resolved URL', [
+            'business_id' => $business->id,
+            'url' => $urlToFetch,
+        ]);
+
+        // Step 2: Fetch raw HTML (direct GET, browser User-Agent)
         $html = $this->fetchHtml($urlToFetch);
-        if ($html !== '' && ! $this->isHtmlPageWithData($html) && $menuPageUrl !== null) {
-            $html = $this->fetchHtml($baseUrl);
-            $urlToFetch = $baseUrl;
-        }
-
-        if ($html === '' || ! $this->isHtmlPageWithData($html)) {
-            Log::info('MenuScraper: no valid HTML for official website', [
+        if ($html === '') {
+            Log::warning('MenuScraper [website]: fetch returned empty HTML', [
                 'business_id' => $business->id,
                 'url' => $urlToFetch,
             ]);
 
-            return;
+            return false;
         }
 
-        $this->scrapeSourceWithHtml($business, $urlToFetch, $html, 'website');
+        // Step 3: For official website we accept any non-tiny HTML (SPAs often have little visible text)
+        if (! $this->isHtmlAcceptableForOfficialWebsite($html)) {
+            Log::warning('MenuScraper [website]: HTML too short', [
+                'business_id' => $business->id,
+                'url' => $urlToFetch,
+                'length' => mb_strlen($html),
+            ]);
+
+            return false;
+        }
+
+        // Step 4 & 5: Same pipeline as HungerStation — branding, chunked extraction, validate/complete, persist
+        $persisted = $this->scrapeSourceWithHtml($business, $urlToFetch, $html, 'website');
+        Log::info('MenuScraper [website]: pipeline finished', [
+            'business_id' => $business->id,
+            'persisted' => $persisted,
+        ]);
+
+        return $persisted;
+    }
+
+    /**
+     * Resolve which URL to fetch for official website: GPT search → common menu paths → base URL.
+     */
+    private function resolveOfficialWebsiteMenuUrl(Business $business, string $baseUrl): string
+    {
+        $menuUrl = $this->searchOfficialWebsiteMenuUrl($business);
+        if ($menuUrl !== null) {
+            return $menuUrl;
+        }
+
+        Log::info('MenuScraper [website]: GPT search returned no URL, trying common paths', [
+            'business_id' => $business->id,
+        ]);
+        $menuUrl = $this->tryCommonMenuPathsForOfficialWebsite($baseUrl);
+        if ($menuUrl !== null) {
+            return $menuUrl;
+        }
+
+        return $baseUrl;
+    }
+
+    /**
+     * True if HTML is acceptable for official website scraping (raw length >= threshold).
+     * We do not require visible text length here — many sites are SPAs with minimal server-rendered content.
+     */
+    private function isHtmlAcceptableForOfficialWebsite(string $html): bool
+    {
+        return mb_strlen(trim($html)) >= self::MIN_HTML_LENGTH_OFFICIAL_WEBSITE;
+    }
+
+    /**
+     * Try common menu path suffixes on the same domain. For official website we accept HTML that
+     * is long enough (raw length), not necessarily with high visible-text content.
+     */
+    private function tryCommonMenuPathsForOfficialWebsite(string $baseUrl): ?string
+    {
+        $paths = [
+            '/menu',
+            '/en/menu',
+            '/ar/menu',
+            '/food',
+            '/order',
+            '/our-menu',
+            '/breakfast',
+            '/breakfast-menu',
+            '/food-menu',
+            '/قائمة',
+        ];
+
+        foreach ($paths as $path) {
+            $url = $baseUrl . $path;
+            $html = $this->fetchHtml($url);
+            if ($html !== '' && mb_strlen($html) >= self::MIN_HTML_LENGTH_OFFICIAL_WEBSITE) {
+                Log::info('MenuScraper [website]: found page via common path', ['url' => $url]);
+
+                return $url;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Delegates to AiContentGenerationService when no HS links and no official website.
+     */
+    public function extractWhenNoLinks(Business $business): bool
+    {
+        return app(AiContentGenerationService::class)->extractWhenNoLinks($business);
     }
 
     /**
@@ -171,21 +286,26 @@ class MenuScraperService
     private function scrapeSourceWithHtml(Business $business, string $url, string $html, string $sourceType): bool
     {
         $logoUrl = $this->extractLogoFromHtml($html);
+        $logoPath = $logoUrl !== null ? $this->downloadAndStoreImage($logoUrl, 'logos') : null;
         $coverUrl = $this->extractCoverFromHtml($html);
 
-        $business->logo = $logoUrl ?? $business->logo;
-        $business->hero_img = $coverUrl ?? $business->hero_img;
+        if ($logoPath !== null) {
+            $business->logo = $logoPath;
+        }
+        if ($coverUrl !== null) {
+            $business->hero_img = $coverUrl;
+        }
         $business->save();
 
         $extracted = $this->extractMenuFromHtml($html, $sourceType);
 
-        if ($this->isEmptyResult($extracted) && $logoUrl === null && $coverUrl === null) {
+        if ($this->isEmptyResult($extracted) && $logoPath === null && $coverUrl === null) {
             Log::info('MenuScraper: no menu items extracted and no branding', ['business_id' => $business->id, 'url' => $url]);
 
             return false;
         }
 
-        $extracted = $this->validateAndComplete($business, $extracted, $logoUrl, $coverUrl);
+        $extracted = $this->validateAndComplete($business, $extracted, $logoPath, $coverUrl);
         $this->persistContent($business, $url, $sourceType, $extracted);
 
         return true;
@@ -353,7 +473,7 @@ class MenuScraperService
         $stripped = preg_replace('/\s+/', ' ', $stripped);
         $textLength = mb_strlen(trim($stripped));
 
-        return $textLength >= 500;
+        return $textLength >= self::MIN_VISIBLE_TEXT_LENGTH;
     }
 
     private function extractLogoFromHtml(string $html): ?string
@@ -414,12 +534,21 @@ class MenuScraperService
     }
 
     /**
+     * Chunked parallel extraction: HTML capped at 120k chars, split into 40k-char chunks, all sent to gpt-4o in parallel.
+     * Temperature 0, max_tokens 8000 per chunk. DO NOT invent — only extract what exists in the HTML.
+     *
      * @return array{categories: array<int, array{name_en: ?string, name_ar: ?string}>, items: array<int, array{name_en: ?string, name_ar: ?string, description_en: ?string, description_ar: ?string, price: ?float, picture_url: ?string, category: ?string}>}
      */
     private function extractMenuFromHtml(string $html, string $sourceType): array
     {
         $html = mb_substr($html, 0, self::HTML_CAP);
-        $chunks = $this->chunkStringOverlapping($html, self::CHUNK_SIZE, self::CHUNK_STRIDE);
+        $chunks = $this->chunkString($html, self::CHUNK_SIZE);
+
+        $systemPrompt = 'You extract structured menu data from HTML. Reply with ONLY valid JSON, no markdown. ' .
+            'Schema: {"categories":[{"name_en":"","name_ar":""}],"items":[{"name_en":"","name_ar":"","description_en":"","description_ar":"","price":number or null,"picture_url":"","category":"category name for grouping"}]}. ' .
+            'Use null for missing fields. DO NOT invent data — only extract what exists in the HTML. ' .
+            'name_ar: exact Arabic text from the page. name_en: exact English text. description_ar/description_en: exact description text. ' .
+            'price: exact number from the page. picture_url: full URL from src or data-src attribute of <img> tags for the item. category: section/category heading the item falls under.';
 
         $promptInstruction = $sourceType === 'hungerstation'
             ? 'Extract menu categories and items from this Hunger Station restaurant page HTML. Use exact text from the page. For category use the section heading. Output JSON only.'
@@ -430,14 +559,8 @@ class MenuScraperService
             $payloads[] = [
                 'model' => $this->model,
                 'messages' => [
-                    [
-                        'role' => 'system',
-                        'content' => 'You extract structured menu data from HTML. Reply with ONLY valid JSON, no markdown. Schema: {"categories":[{"name_en":"","name_ar":""}],"items":[{"name_en":"","name_ar":"","description_en":"","description_ar":"","price":number or null,"picture_url":"","category":"category name for grouping"}]}. Use null for missing fields. DO NOT invent data — only extract what exists.',
-                    ],
-                    [
-                        'role' => 'user',
-                        'content' => $promptInstruction . "\n\nHTML chunk:\n" . $chunk,
-                    ],
+                    ['role' => 'system', 'content' => $systemPrompt],
+                    ['role' => 'user', 'content' => $promptInstruction . "\n\nHTML chunk:\n" . $chunk],
                 ],
                 'temperature' => 0,
                 'max_tokens' => 8000,
@@ -503,7 +626,7 @@ class MenuScraperService
         $apiKey = $this->apiKey;
         $responses = Http::pool(function ($pool) use ($payloads, $apiKey) {
             return array_map(
-                fn (array $p) => $pool->withToken($apiKey)->timeout(90)->post(self::OPENAI_CHAT_URL, $p),
+                fn (array $p) => $pool->withToken($apiKey)->timeout(self::OPENAI_TIMEOUT_SECONDS)->post(self::OPENAI_CHAT_URL, $p),
                 $payloads
             );
         });
@@ -529,23 +652,6 @@ class MenuScraperService
         return $chunks ?: [''];
     }
 
-    /**
-     * Chunks with overlap so items at boundaries are not cut. Stride < size gives overlapping windows.
-     */
-    private function chunkStringOverlapping(string $s, int $size, int $stride): array
-    {
-        $chunks = [];
-        $len = mb_strlen($s);
-        for ($i = 0; $i < $len; $i += $stride) {
-            $chunks[] = mb_substr($s, $i, $size);
-            if ($i + $size >= $len) {
-                break;
-            }
-        }
-
-        return $chunks ?: [''];
-    }
-
     private function isEmptyResult(array $extracted): bool
     {
         $emptyCats = empty($extracted['categories']);
@@ -555,12 +661,15 @@ class MenuScraperService
     }
 
     /**
-     * Validate completeness; fill missing fields via AI. Generate logo if missing.
+     * Validate completeness; fill only missing fields via AI (preserve existing scraped data).
+     * Uses business type and categories for context. Generates logo from business name + google categories if missing.
+     * AI-generated item images are downloaded and stored; path stored in picture_url.
      *
      * @param array{categories: array, items: array} $extracted
+     * @param string|null $logoPath Already-downloaded logo path, or null to generate
      * @return array{categories: array, items: array, logo_url: ?string, cover_url: ?string}
      */
-    private function validateAndComplete(Business $business, array $extracted, ?string $logoUrl, ?string $coverUrl): array
+    private function validateAndComplete(Business $business, array $extracted, ?string $logoPath, ?string $coverUrl): array
     {
         $categories = $extracted['categories'] ?? [];
         $items = $extracted['items'] ?? [];
@@ -569,7 +678,7 @@ class MenuScraperService
         $items = $this->completeItems($business, $items, $categories);
         $items = $this->fillMissingItemImages($items);
 
-        $logo = $logoUrl;
+        $logo = $logoPath;
         if ($logo === null) {
             $logo = $this->generateLogoWithAi($business);
         }
@@ -641,13 +750,13 @@ class MenuScraperService
         ];
 
         $response = Http::withToken($this->apiKey)
-            ->timeout(120)
+            ->timeout(self::OPENAI_TIMEOUT_SECONDS)
             ->post(self::OPENAI_CHAT_URL, [
                 'model' => $this->model,
                 'messages' => [
                     [
                         'role' => 'system',
-                        'content' => 'You complete missing fields in menu items. Reply with ONLY valid JSON: {"items": [{"name_en","name_ar","description_en","description_ar","price","picture_url","category"}]}. Preserve existing values. Fill only missing fields using context. Be consistent with categories and business type. Use null if still unknown.',
+                        'content' => 'You complete missing fields in menu items. Reply with ONLY valid JSON: {"items": [{"name_en","name_ar","description_en","description_ar","price","picture_url","category"}]}. Preserve all existing scraped values; generate ONLY missing fields using context (menu category, business type, business name). If an entire category or item is missing you may generate appropriate categories/items from the business type. Be logically consistent. Use null if still unknown.',
                     ],
                     [
                         'role' => 'user',
@@ -673,10 +782,12 @@ class MenuScraperService
     }
 
     /**
+     * Normalize menu item array keys (snake_case). Used by AiContentGenerationService.
+     *
      * @param array<int, array> $items
      * @return array<int, array>
      */
-    private function normalizeItemKeys(array $items): array
+    public function normalizeItemKeys(array $items): array
     {
         $out = [];
         foreach ($items as $item) {
@@ -707,7 +818,10 @@ class MenuScraperService
         return false;
     }
 
-    private function generateLogoWithAi(Business $business): ?string
+    /**
+     * Generate business logo via DALL-E 3. Used by AiContentGenerationService and for completion when logo missing.
+     */
+    public function generateLogoWithAi(Business $business): ?string
     {
         $name = $business->name_en ?? $business->name_ar ?? 'Restaurant';
         $primary = $business->primary_category_en ?? $business->primary_category_ar ?? '';
@@ -763,9 +877,9 @@ class MenuScraperService
     }
 
     /**
-     * Generates a food photo for a menu item using DALL-E 3 and the standard item prompt. Downloads and stores the image, returns the stored path.
+     * Generates a food photo for a menu item using DALL-E 3. Used by AiContentGenerationService and for completion.
      */
-    private function generateItemImage(array $item): ?string
+    public function generateItemImage(array $item): ?string
     {
         $nameEn = $item['name_en'] ?? $item['nameEn'] ?? null;
         $nameAr = $item['name_ar'] ?? $item['nameAr'] ?? null;
@@ -804,11 +918,14 @@ class MenuScraperService
         }
     }
 
-    private function downloadAndStoreImage(string $url, string $folder): string
+    /**
+     * Downloads image from URL and stores under storage/app/public/{folder}. Returns stored path or null on failure.
+     */
+    public function downloadAndStoreImage(string $url, string $folder): ?string
     {
         $response = Http::timeout(30)->get($url);
         if (! $response->successful()) {
-            return $url;
+            return null;
         }
 
         $ext = pathinfo(parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION) ?: 'png';
@@ -825,9 +942,11 @@ class MenuScraperService
     }
 
     /**
+     * Persist extracted/generated menu to content_sources, menu_categories, menu_items. Used by AiContentGenerationService.
+     *
      * @param array{categories: array, items: array, logo_url: ?string, cover_url: ?string} $extracted
      */
-    private function persistContent(Business $business, string $sourceUrl, string $sourceType, array $extracted): void
+    public function persistContent(Business $business, string $sourceUrl, string $sourceType, array $extracted): void
     {
         DB::transaction(function () use ($business, $sourceUrl, $sourceType, $extracted) {
             $business->logo = $extracted['logo_url'] ?? $business->logo;
@@ -881,7 +1000,8 @@ class MenuScraperService
 
                 $pictureUrl = $item['picture_url'] ?? null;
                 if ($pictureUrl !== null && (Str::startsWith($pictureUrl, 'http') || Str::startsWith($pictureUrl, '//'))) {
-                    $pictureUrl = $this->normalizeUrl($pictureUrl) ?? $pictureUrl;
+                    $fullUrl = $this->normalizeUrl(Str::startsWith($pictureUrl, '//') ? 'https:' . $pictureUrl : $pictureUrl);
+                    $pictureUrl = $fullUrl !== null ? ($this->downloadAndStoreImage($fullUrl, 'food-images') ?? $fullUrl) : $pictureUrl;
                 }
 
                 MenuItem::create([

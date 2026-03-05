@@ -6,6 +6,20 @@ use App\Models\Business;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Finds Hunger Station menu page URLs via OpenAI Responses API web search.
+ *
+ * What happens: Given the restaurant name (English and/or Arabic), the system searches
+ * Saudi delivery platforms for the real menu page on hungerstation.com.
+ *
+ * How: Uses the OpenAI Responses API with the built-in web_search_preview tool (live
+ * internet search). No geographic bias is passed; the prompt asks for Saudi Arabia in general.
+ *
+ * Output: A single URL pointing to the exact restaurant menu page, or null if not found.
+ * Each returned URL is validated with an HTTP GET; only responses with status 200 and
+ * content from hungerstation.com are accepted. Results are stored in hs_en_link (English
+ * name search) and hs_ar_link (Arabic name search).
+ */
 class HungerStationSearchService
 {
     private const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses';
@@ -67,10 +81,6 @@ class HungerStationSearchService
                 [
                     'type' => 'web_search_preview',
                     'search_context_size' => self::SEARCH_CONTEXT_SIZE,
-                    'user_location' => [
-                        'type' => 'approximate',
-                        'country' => 'SA',
-                    ],
                 ],
             ],
         ];
@@ -102,7 +112,7 @@ class HungerStationSearchService
     }
 
     /**
-     * Verifies that the URL is a real Hunger Station page: returns 200 and content is from hungerstation.com.
+     * Verifies that the URL is a real Hunger Station page: HTTP 200 and content is from hungerstation.com.
      */
     private function isValidHungerStationUrl(string $url): bool
     {
@@ -112,7 +122,7 @@ class HungerStationSearchService
                 ->connectTimeout(5)
                 ->get($url);
 
-            if (! $response->successful()) {
+            if ($response->status() !== 200) {
                 return false;
             }
 
@@ -132,16 +142,17 @@ class HungerStationSearchService
     private function buildPrompt(string $restaurantName, string $locale): string
     {
         $localeHint = $locale === 'ar'
-            ? ' (Arabic version of the site, or URL containing /ar/ if applicable)'
-            : ' (English version)';
+            ? ' Prefer the Arabic version of the menu (e.g. URL with /ar/ or Arabic site).'
+            : ' Prefer the English version of the menu.';
 
         return sprintf(
-            'Find the exact Hunger Station (%s) restaurant menu page URL for this restaurant: "%s".%s ' .
-            'Search only on hungerstation.com. Return ONLY a real, working URL that points to this restaurant\'s menu on Hunger Station — not a search result, not a category page, not a broken link. ' .
-            'Reply with ONLY a JSON object: {"url": "https://..."} or {"url": null} if you cannot find a valid restaurant menu page. No other text.',
+            'Using web search, find the exact Hunger Station (%s) restaurant menu page for this restaurant name: "%s".%s ' .
+            'Search only on %s, anywhere in Saudi Arabia (do not limit to any specific city). The result must be a single direct link to this restaurant\'s menu page — not a search results page, not a category, not a broken link. ' .
+            'Reply with ONLY a JSON object: {"url": "https://..."} with the menu page URL, or {"url": null} if no valid menu page is found. No other text or explanation.',
             self::HUNGERSTATION_DOMAIN,
             $restaurantName,
-            $localeHint
+            $localeHint,
+            self::HUNGERSTATION_DOMAIN
         );
     }
 
