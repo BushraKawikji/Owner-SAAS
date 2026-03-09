@@ -13,6 +13,7 @@ return new class extends Migration {
             $table->string('author_name')->nullable();
             $table->text('review_text')->nullable();
             $table->tinyInteger('rating')->unsigned()->nullable();
+            $table->string('reviewer_image_path')->nullable()->comment('Local path to downloaded reviewer avatar');
             $table->timestamps();
         });
     }

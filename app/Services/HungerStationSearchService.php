@@ -17,8 +17,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Output: A single URL pointing to the exact restaurant menu page, or null if not found.
  * Each returned URL is validated with an HTTP GET; only responses with status 200 and
- * content from hungerstation.com are accepted. Results are stored in hs_en_link (English
- * name search) and hs_ar_link (Arabic name search).
+ * content from hungerstation.com are accepted. The result is stored in hs_link.
  */
 class HungerStationSearchService
 {
@@ -43,13 +42,12 @@ class HungerStationSearchService
     }
 
     /**
-     * Finds Hunger Station menu page URLs (English and Arabic) via OpenAI web search,
-     * then updates the business with hs_en_link and hs_ar_link.
+     * Finds Hunger Station menu page URL via OpenAI web search,
+     * then updates the business with hs_link.
      */
     public function findAndStoreHungerStationLinks(Business $business): void
     {
         $nameEn = $business->name_en ?? '';
-        $nameAr = $business->name_ar ?? $nameEn;
 
         if ($nameEn === '') {
             Log::warning('HungerStationSearch: business has no name_en', ['business_id' => $business->id]);
@@ -57,11 +55,9 @@ class HungerStationSearchService
             return;
         }
 
-        $hsEnLink = $this->searchHungerStationUrl($nameEn, 'en');
-        $hsArLink = $this->searchHungerStationUrl($nameAr, 'ar');
+        $hsLink = $this->searchHungerStationUrl($nameEn, 'en');
 
-        $business->hs_en_link = $hsEnLink;
-        $business->hs_ar_link = $hsArLink;
+        $business->hs_link = $hsLink;
         $business->save();
     }
 
@@ -211,3 +207,4 @@ class HungerStationSearchService
         return null;
     }
 }
+ 

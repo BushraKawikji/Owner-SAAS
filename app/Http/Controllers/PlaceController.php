@@ -3,15 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Business;
+use App\Services\GooglePlacesPersistenceService;
 use App\Services\GooglePlacesService;
+use App\Services\ImageDownloadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class PlaceController extends Controller
 {
     public function __construct(
-        private readonly GooglePlacesService $placesService
+        private readonly GooglePlacesService $placesService,
+        private readonly GooglePlacesPersistenceService $persistenceService,
+        private readonly ImageDownloadService $imageDownloadService,
     ) {}
 
     public function autocomplete(Request $request): JsonResponse
@@ -30,7 +33,8 @@ class PlaceController extends Controller
 
     public function details(string $placeId): JsonResponse
     {
-        $result = $this->placesService->getDetails($placeId);
+        $placeId = $this->normalizePlaceId(urldecode($placeId));
+        $result = $this->placesService->getFullDetails($placeId);
 
         return response()->json($result);
     }
@@ -41,7 +45,7 @@ class PlaceController extends Controller
             'place_id' => ['required', 'string'],
         ]);
 
-        $placeId = $request->input('place_id');
+        $placeId = $this->normalizePlaceId((string) $request->input('place_id'));
         $userId = $request->user()->id;
 
         $existing = Business::where('user_id', $userId)->exists();
@@ -53,51 +57,41 @@ class PlaceController extends Controller
         }
 
         $details = $this->placesService->getFullDetails($placeId);
+        $business = $this->persistenceService->syncBusinessFromPlaceDetails($userId, $placeId, $details);
 
-        $business = DB::transaction(function () use ($userId, $placeId, $details) {
-            $business = Business::create([
-                'user_id' => $userId,
-                'google_places_id' => $placeId,
-                'name_en' => $details['name_en'] ?? null,
-                'name_ar' => $details['name_ar'] ?? null,
-                'country_en' => $details['country_en'] ?? null,
-                'country_ar' => $details['country_ar'] ?? null,
-                'city_en' => $details['city_en'] ?? null,
-                'city_ar' => $details['city_ar'] ?? null,
-                'address_en' => $details['address_en'] ?? null,
-                'address_ar' => $details['address_ar'] ?? null,
-                'latitude' => $details['latitude'] ?? null,
-                'longitude' => $details['longitude'] ?? null,
-                'phone_number' => $details['phone_number'] ?? null,
-                'website_url' => $details['website_url'] ?? null,
-                'average_rating' => $details['average_rating'] ?? null,
-                'ratings_count' => $details['total_ratings'] ?? 0,
-                'operational_status' => $details['operational_status'] ?? null,
-                'primary_category_en' => $details['primary_category_en'] ?? null,
-                'primary_category_ar' => $details['primary_category_ar'] ?? null,
-                'secondary_category_en' => $details['secondary_category_en'] ?? null,
-                'secondary_category_ar' => $details['secondary_category_ar'] ?? null,
-                'attributes_en' => $details['attributes_en'] ?? null,
-                'attributes_ar' => $details['attributes_ar'] ?? null,
-                'opening_hours' => $details['opening_hours'] ?? null,
-            ]);
-
-            $reviews = collect($details['reviews'] ?? [])->map(fn (array $review) => [
-                'author_name' => $review['author_name'] ?? null,
-                'review_text' => $review['review_text'] ?? null,
-                'rating' => $review['rating'] ?? null,
-            ]);
-
-            if ($reviews->isNotEmpty()) {
-                $business->reviews()->createMany($reviews->all());
+        $photoUrl = $details['photo'] ?? null;
+        if (is_string($photoUrl) && $photoUrl !== '') {
+            $storedLogoPath = $this->imageDownloadService->downloadAndCompressLogo($photoUrl, $business->id);
+            if ($storedLogoPath !== null) {
+                $business->update(['logo' => $storedLogoPath]);
             }
-
-            return $business;
-        });
+        }
 
         return response()->json([
             'success' => true,
             'business' => $business->load('reviews'),
         ], 201);
+    }
+
+    private function normalizePlaceId(string $placeId): string
+    {
+        $placeId = trim($placeId);
+
+        if ($placeId === '') {
+            return $placeId;
+        }
+
+        // Some clients accidentally send the resource name "places/{PLACE_ID}".
+        if (str_starts_with($placeId, 'places/')) {
+            $placeId = substr($placeId, strlen('places/'));
+        }
+
+        // If anything still contains a slash, keep the last segment.
+        if (str_contains($placeId, '/')) {
+            $segments = array_values(array_filter(explode('/', $placeId), fn ($s) => $s !== ''));
+            $placeId = $segments !== [] ? (string) end($segments) : $placeId;
+        }
+
+        return $placeId;
     }
 }

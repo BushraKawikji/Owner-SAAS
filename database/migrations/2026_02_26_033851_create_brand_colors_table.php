@@ -9,10 +9,10 @@ return new class extends Migration {
     {
         Schema::create('brand_colors', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('business_id')->constrained('businesses')->cascadeOnDelete();
-            $table->string('primary_color', 9)->nullable();
-            $table->string('secondary_color', 9)->nullable();
-            $table->string('accent_color', 9)->nullable();
+            $table->foreignId('business_id')->unique()->constrained('businesses')->cascadeOnDelete();
+            $table->string('primary_color', 7)->nullable()->comment('Hex code e.g. #ff0000');
+            $table->string('secondary_color', 7)->nullable()->comment('Hex code e.g. #00ff00');
+            $table->string('accent_color', 7)->nullable()->comment('Hex code e.g. #0000ff');
             $table->timestamps();
         });
     }

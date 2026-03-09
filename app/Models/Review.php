@@ -14,6 +14,7 @@ class Review extends Model
         'author_name',
         'review_text',
         'rating',
+        'reviewer_image_path',
     ];
 
     protected function casts(): array

@@ -15,7 +15,7 @@ class MenuItem extends Model
         'description_ar',
         'price',
         'price_currency',
-        'picture_url',
+        'image',
         'display_order',
     ];
 

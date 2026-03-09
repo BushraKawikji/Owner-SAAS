@@ -16,7 +16,7 @@ return new class extends Migration {
             $table->text('description_ar')->nullable();
             $table->decimal('price', 10, 2)->nullable();
             $table->string('price_currency', 10)->nullable();
-            $table->string('picture_url')->nullable();
+            $table->string('image')->nullable();
             $table->unsignedSmallInteger('display_order')->default(0);
             $table->timestamps();
         });

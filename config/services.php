@@ -42,4 +42,8 @@ return [
         'api_key' => env('OPENAI_API_KEY'),
         'responses_model' => env('OPENAI_RESPONSES_MODEL', 'gpt-4o'),
     ],
+
+    'menu_scraper' => [
+    'url' => env('MENU_SCRAPER_URL', 'http://localhost:8001'),
+],
 ];

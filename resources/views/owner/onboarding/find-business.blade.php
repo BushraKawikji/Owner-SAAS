@@ -67,45 +67,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var footerEl = document.getElementById('bizFooter');
     var countEl = document.getElementById('bizCount');
     var debounceTimer;
-
-    var mockData = [
-        {
-            name: 'Blue Bottle Coffee',
-            address: '1355 Market St, San Francisco, CA 94103',
-            rating: 4.8,
-            photo: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Ritual Coffee Roasters',
-            address: '2026 Union St, San Francisco, CA 94123',
-            rating: 4.3,
-            photo: 'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Sightglass Coffee',
-            address: '270 7th St, San Francisco, CA 94103',
-            rating: 4.6,
-            photo: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Philz Coffee',
-            address: '3101 24th St, San Francisco, CA 94110',
-            rating: 4.2,
-            photo: 'https://images.unsplash.com/photo-1453614512568-c4024d13c247?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Equator Coffees',
-            address: '986 Market St, San Francisco, CA 94102',
-            rating: 4.5,
-            photo: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=120&h=120&fit=crop'
-        },
-        {
-            name: 'Verve Coffee Roasters',
-            address: '2101 Market St, San Francisco, CA 94114',
-            rating: 4.4,
-            photo: 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=120&h=120&fit=crop'
-        }
-    ];
+    var currentController = null;
 
     function renderStars(rating) {
         var full = Math.floor(rating);
@@ -136,16 +98,20 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var html = '';
         data.forEach(function (place) {
+            var photoHtml = place.photo
+                ? '<img src="' + place.photo + '" alt="' + (place.name || '') + '" class="find-biz__thumb rounded">'
+                : '<div class="find-biz__thumb rounded bg-light d-flex align-items-center justify-content-center"><i class="bi bi-shop text-muted" style="font-size:1.4rem;"></i></div>';
+            var ratingHtml = place.rating
+                ? '<div class="d-flex align-items-center gap-1 mt-1" style="font-size:0.75rem;">' + renderStars(place.rating) + '<span class="text-muted ms-1" style="font-size:0.8rem;">' + place.rating + '</span></div>'
+                : '';
+
             html +=
-                '<div class="find-biz__result d-flex align-items-center gap-3 py-3">' +
-                    '<img src="' + place.photo + '" alt="' + place.name + '" class="find-biz__thumb rounded">' +
+                '<div class="find-biz__result d-flex align-items-center gap-3 py-3" data-place-id="' + (place.place_id || '') + '" style="cursor:pointer;">' +
+                    photoHtml +
                     '<div class="flex-grow-1" style="min-width:0;">' +
-                        '<h6 class="mb-0 fw-bold" style="font-size:0.92rem;">' + place.name + '</h6>' +
-                        '<p class="mb-0 text-muted" style="font-size:0.8rem;">' + place.address + '</p>' +
-                        '<div class="d-flex align-items-center gap-1 mt-1" style="font-size:0.75rem;">' +
-                            renderStars(place.rating) +
-                            '<span class="text-muted ms-1" style="font-size:0.8rem;">' + place.rating + '</span>' +
-                        '</div>' +
+                        '<h6 class="mb-0 fw-bold" style="font-size:0.92rem;">' + (place.name || '') + '</h6>' +
+                        '<p class="mb-0 text-muted" style="font-size:0.8rem;">' + (place.address || '') + '</p>' +
+                        ratingHtml +
                     '</div>' +
                 '</div>';
         });
@@ -169,24 +135,32 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        if (currentController) {
+            currentController.abort();
+        }
+        currentController = new AbortController();
+
         resultsEl.classList.add('d-none');
         footerEl.classList.add('d-none');
         footerEl.classList.remove('d-flex');
         loadingEl.classList.remove('d-none');
 
-        // TODO: Replace with real API call:
-        // fetch('/api/places/search?query=' + encodeURIComponent(query))
-        //     .then(function (r) { return r.json(); })
-        //     .then(function (data) { renderResults(data.results); });
-
-        setTimeout(function () {
-            renderResults(mockData);
-        }, 800);
+        fetch('/api/places/autocomplete?query=' + encodeURIComponent(query), {
+            signal: currentController.signal,
+            headers: { 'Accept': 'application/json' }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) { renderResults(data); })
+        .catch(function (err) {
+            if (err.name !== 'AbortError') {
+                loadingEl.classList.add('d-none');
+            }
+        });
     }
 
     input.addEventListener('input', function () {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(handleSearch, 300);
+        debounceTimer = setTimeout(handleSearch, 100);
     });
 });
 </script>
