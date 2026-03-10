@@ -5,9 +5,9 @@
             <div class="col-12 col-lg-auto">
                 @php
                     $footerBiz = $business ?? (auth()->check() ? \App\Models\Business::where('user_id', auth()->id())->first() : null);
-                    $footerLogo = ($footerBiz && $footerBiz->logo)
-                        ? (Str::startsWith($footerBiz->logo, ['http://', 'https://']) ? $footerBiz->logo : asset($footerBiz->logo))
-                        : asset('images/logo.png');
+                $footerLogo = ($footerBiz && $footerBiz->logo)
+                    ? (Str::startsWith($footerBiz->logo, ['http://', 'https://']) ? $footerBiz->logo : asset('storage/' . $footerBiz->logo))
+                    : asset('images/logo.png');
                 @endphp
                 <a href="{{ locale_url('/') }}">
                     <img src="{{ $footerLogo }}" alt="{{ config('app.name', 'Restaurant') }}" style="height: 55px; width: auto;">

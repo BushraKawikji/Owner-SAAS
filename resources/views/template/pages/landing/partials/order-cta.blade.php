@@ -11,9 +11,7 @@
                 ->filter(fn ($i) => $i->picture_url)
                 ->first();
             if ($ctaItem) {
-                $ctaImg = Str::startsWith($ctaItem->picture_url, 'http')
-                    ? $ctaItem->picture_url
-                    : asset($ctaItem->picture_url);
+                $ctaImg = $ctaItem->picture_url;
             }
         }
     }

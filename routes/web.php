@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BusinessPipelineController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PlaceController;
@@ -12,40 +13,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/menu/scrape', [MenuController::class, 'scrape']);
 
-Route::get('/pipeline-test', fn () => view('pipeline-test'))->name('pipeline-test');
-
 Route::middleware('auth')->prefix('api/pipeline')->group(function () {
-    Route::post('/hs-search', function () {
-        $business = Business::where('user_id', auth()->id())
-            ->findOrFail(request('business_id'));
-
-        app(HungerStationSearchService::class)->findAndStoreHungerStationLinks($business);
-        $business->refresh();
-
-        return response()->json([
-            'hs_link' => $business->hs_link,
-            'message' => $business->hs_link ? 'HungerStation link found.' : 'No link found.',
-        ]);
-    });
-
-    Route::post('/scrape-menu', function () {
-        set_time_limit(600);
-
-        $business = Business::where('user_id', auth()->id())
-            ->findOrFail(request('business_id'));
-
-        $result = app(MenuScraperService::class)->scrapeUrl(
-            business: $business,
-            url: request('url'),
-            sourceType: request('source_type', 'hungerstation'),
-        );
-
-        return response()->json([
-            'success' => $result['persisted'],
-            'message' => $result['message'],
-            'data' => $result['content_source'],
-        ], $result['persisted'] ? 201 : 422);
-    });
+    Route::post('/extract-info', [BusinessPipelineController::class, 'extractInfo'])->name('pipeline.extract-info');
+    Route::post('/scrape-menu', [BusinessPipelineController::class, 'scrapeMenu'])->name('pipeline.scrape-menu');
+    Route::post('/generate-brand', [BusinessPipelineController::class, 'generateBrand'])->name('pipeline.generate-brand');
 });
 
 Route::group([
@@ -82,7 +53,30 @@ Route::group([
     })->middleware('auth')->name('find-business');
 
     Route::get('/dashboard', function () {
-        return view('template.pages.dashboard');
+        $business = Business::where('user_id', auth()->id())
+            ->with(['reviews', 'brandColor', 'contentSources' => fn ($q) => $q->latest()->limit(1)])
+            ->first();
+
+        $contentSource = $business
+            ? ContentSource::where('business_id', $business->id)
+                ->with(['menuCategories' => fn ($q) => $q->orderBy('display_order')->with(['items' => fn ($q2) => $q2->orderBy('display_order')])])
+                ->latest()
+                ->first()
+            : null;
+
+        $menuStats = null;
+        if ($contentSource) {
+            $categories = $contentSource->menuCategories;
+            $allItems = $categories->flatMap->items;
+            $menuStats = [
+                'categories' => $categories->count(),
+                'items' => $allItems->count(),
+                'with_images' => $allItems->filter(fn ($i) => $i->picture_url)->count(),
+                'source' => $contentSource->source_type,
+            ];
+        }
+
+        return view('template.pages.dashboard', compact('business', 'contentSource', 'menuStats'));
     })->middleware(['auth', 'onboarding'])->name('dashboard');
 
     Route::middleware('auth')->group(function () {
@@ -179,7 +173,3 @@ Route::get('/api/places/autocomplete', [PlaceController::class, 'autocomplete'])
 
 Route::get('/api/places/{placeId}/details', [PlaceController::class, 'details'])
     ->name('places.details');
-
-Route::post('/api/places/store', [PlaceController::class, 'store'])
-    ->middleware('auth')
-    ->name('places.store');

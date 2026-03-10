@@ -60,9 +60,7 @@
                             $itemPrice = $item->price
                                 ? number_format($item->price, 2) . ' ' . ($item->price_currency ?? $currency)
                                 : '';
-                            $itemImg = $item->picture_url
-                                ? (Str::startsWith($item->picture_url, 'http') ? $item->picture_url : asset($item->picture_url))
-                                : '';
+                            $itemImg = $item->picture_url ?? '';
                         @endphp
                         <x-template::menu-item-card
                             :name="$itemName"

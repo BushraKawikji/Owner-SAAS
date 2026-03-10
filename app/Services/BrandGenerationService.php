@@ -24,12 +24,13 @@ class BrandGenerationService
         $this->model  = (string) config('services.openai.responses_model', 'gpt-4o');
     }
 
-    // Generates the brand for a business by generating authority headline, emotional sentence, hero image, and extracting brand colors.
     public function generate(Business $business): void
     {
         $this->generateAuthorityHeadline($business);
         $this->generateEmotionalSentence($business);
         $this->generateHeroImage($business);
+
+        $business->refresh();
         $this->extractBrandColors($business);
     }
 
@@ -269,17 +270,15 @@ class BrandGenerationService
             return;
         }
 
-        $logoPath = public_path('storage/' . $business->logo);
-
-        if (! file_exists($logoPath)) {
+        if (!Storage::disk('public')->exists($business->logo)) {
             Log::warning('BrandGeneration: extractBrandColors — logo file not found', [
                 'business_id' => $business->id,
-                'path'        => $logoPath,
+                'path'        => $business->logo,
             ]);
             return;
         }
 
-        $image = imagecreatefromstring(file_get_contents($logoPath));
+        $image = imagecreatefromstring(Storage::disk('public')->get($business->logo));
 
         if ($image === false) {
             Log::warning('BrandGeneration: extractBrandColors — could not read image', ['business_id' => $business->id]);

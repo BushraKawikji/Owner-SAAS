@@ -85,43 +85,55 @@
         <div class="find-biz bg-white rounded-4 shadow-sm p-4 p-sm-5 w-100 d-none" style="max-width: 600px;"
             id="processingPanel">
             <div class="text-center mb-4">
-                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"
+                    id="processingSpinner"></div>
                 <h2 class="fw-bold mb-1" style="font-family: var(--font-display); font-size: 1.5rem;"
                     id="processingTitle">
                     Setting up your restaurant</h2>
                 <p class="text-muted mb-0" style="font-size: 0.88rem;" id="processingSubtitle">This may take a few
-                    minutes.
-                    Please don't close this page.</p>
+                    minutes. Please don't close this page.</p>
             </div>
 
             <div class="d-flex flex-column gap-3" id="processingSteps">
                 <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: #f8f9fa;"
                     data-step="saving">
-                    <div class="step-icon"><i class="bi bi-check-circle-fill text-success"></i></div>
-                    <div class="flex-grow-1"><span class="fw-semibold" style="font-size: 0.9rem;">Saving business
-                            details</span>
+                    <div class="step-icon"><i class="bi bi-circle text-muted"></i></div>
+                    <div class="flex-grow-1">
+                        <span class="fw-semibold" style="font-size: 0.9rem;">Extracting business information</span>
+                        <div class="step-detail text-muted d-none" style="font-size: 0.78rem;"></div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: #f8f9fa;"
+                    data-step="scraping">
+                    <div class="step-icon"><i class="bi bi-circle text-muted"></i></div>
+                    <div class="flex-grow-1">
+                        <span class="fw-semibold" style="font-size: 0.9rem;">Scraping menu & delivery platforms</span>
+                        <div class="step-detail text-muted d-none" style="font-size: 0.78rem;"></div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: #f8f9fa;"
                     data-step="brand">
-                    <div class="step-icon">
-                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-                    </div>
-                    <div class="flex-grow-1"><span class="fw-semibold" style="font-size: 0.9rem;">Generating brand
-                            identity</span></div>
-                </div>
-                <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: #f8f9fa;" data-step="hs">
                     <div class="step-icon"><i class="bi bi-circle text-muted"></i></div>
-                    <div class="flex-grow-1"><span class="fw-semibold" style="font-size: 0.9rem;">Searching delivery
-                            platforms</span></div>
-                </div>
-                <div class="d-flex align-items-center gap-3 p-3 rounded-3" style="background: #f8f9fa;"
-                    data-step="menu">
-                    <div class="step-icon"><i class="bi bi-circle text-muted"></i></div>
-                    <div class="flex-grow-1"><span class="fw-semibold" style="font-size: 0.9rem;">Extracting menu
-                            data</span>
+                    <div class="flex-grow-1">
+                        <span class="fw-semibold" style="font-size: 0.9rem;">Generating brand identity</span>
+                        <div class="step-detail text-muted d-none" style="font-size: 0.78rem;"></div>
                     </div>
                 </div>
+            </div>
+
+            {{-- Error display --}}
+            <div class="d-none mt-4" id="pipelineError">
+                <div class="alert alert-danger d-flex align-items-start gap-2 mb-3" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+                    <div>
+                        <strong>Something went wrong</strong>
+                        <p class="mb-0 mt-1" style="font-size: 0.85rem;" id="pipelineErrorMessage"></p>
+                    </div>
+                </div>
+                <button class="btn btn-outline-dark rounded-pill fw-semibold px-4 py-2 w-100"
+                    style="font-size: 0.92rem;" id="retryBtn">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Try again
+                </button>
             </div>
         </div>
     </section>
@@ -130,6 +142,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             var noResultsText = @json(__('messages.no_results'));
             var resultsFoundText = @json(__('messages.results_found'));
+            var csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             var input = document.getElementById('bizSearch');
             var resultsEl = document.getElementById('bizResults');
             var loadingEl = document.getElementById('bizLoading');
@@ -137,6 +150,14 @@
             var countEl = document.getElementById('bizCount');
             var debounceTimer;
             var currentController = null;
+
+            function headers() {
+                return {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                };
+            }
 
             function renderStars(rating) {
                 if (!rating) return '';
@@ -207,78 +228,172 @@
                 });
             }
 
-            function selectPlace(placeId) {
-                if (!placeId) return;
-
-                var searchPanel = document.getElementById('searchPanel');
-                var processingPanel = document.getElementById('processingPanel');
-
-                searchPanel.classList.add('d-none');
-                processingPanel.classList.remove('d-none');
-
-                fetch('/api/places/store', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
-                                'content')
-                        },
-                        body: JSON.stringify({
-                            place_id: placeId
-                        })
-                    })
-                    .then(function(r) {
-                        return r.json().then(function(body) {
-                            return {
-                                ok: r.ok,
-                                status: r.status,
-                                body: body
-                            };
-                        });
-                    })
-                    .then(function(res) {
-                        if (res.status === 409) {
-                            processingPanel.classList.add('d-none');
-                            document.getElementById('bizExistsOverlay').classList.remove('d-none');
-                            return;
-                        }
-
-                        if (!res.ok) {
-                            throw new Error(res.body.error || 'Something went wrong.');
-                        }
-
-                        updateStep('saving', 'done');
-                        updateStep('brand', 'done');
-                        updateStep('hs', 'done');
-                        updateStep('menu', 'done');
-
-                        var title = document.getElementById('processingTitle');
-                        var subtitle = document.getElementById('processingSubtitle');
-                        title.textContent = 'Your restaurant is ready!';
-                        subtitle.innerHTML =
-                            '<a href="/" class="btn btn-dark rounded-pill fw-semibold px-4 py-2 mt-3">Go to Dashboard</a>';
-                    })
-                    .catch(function(err) {
-                        processingPanel.classList.add('d-none');
-                        searchPanel.classList.remove('d-none');
-                        alert(err.message || 'An error occurred. Please try again.');
-                    });
-            }
-
-            function updateStep(stepName, status) {
+            function updateStep(stepName, status, detail) {
                 var stepEl = document.querySelector('[data-step="' + stepName + '"]');
                 if (!stepEl) return;
                 var iconEl = stepEl.querySelector('.step-icon');
+                var detailEl = stepEl.querySelector('.step-detail');
+
                 if (status === 'done') {
                     iconEl.innerHTML = '<i class="bi bi-check-circle-fill text-success"></i>';
+                    stepEl.style.background = '#f0fdf4';
                 } else if (status === 'active') {
                     iconEl.innerHTML =
                         '<div class="spinner-border spinner-border-sm text-primary" role="status"></div>';
+                    stepEl.style.background = '#eff6ff';
+                } else if (status === 'error') {
+                    iconEl.innerHTML = '<i class="bi bi-x-circle-fill text-danger"></i>';
+                    stepEl.style.background = '#fef2f2';
+                } else if (status === 'skipped') {
+                    iconEl.innerHTML = '<i class="bi bi-dash-circle text-warning"></i>';
+                    stepEl.style.background = '#fffbeb';
                 } else {
                     iconEl.innerHTML = '<i class="bi bi-circle text-muted"></i>';
+                    stepEl.style.background = '#f8f9fa';
+                }
+
+                if (detail && detailEl) {
+                    detailEl.textContent = detail;
+                    detailEl.classList.remove('d-none');
+                } else if (detailEl) {
+                    detailEl.classList.add('d-none');
                 }
             }
+
+            function showError(message) {
+                document.getElementById('processingSpinner').classList.add('d-none');
+                document.getElementById('processingTitle').textContent = 'Setup encountered an issue';
+                document.getElementById('processingSubtitle').textContent = '';
+                document.getElementById('pipelineError').classList.remove('d-none');
+                document.getElementById('pipelineErrorMessage').textContent = message;
+            }
+
+            function showSuccess() {
+                document.getElementById('processingSpinner').classList.add('d-none');
+                document.getElementById('processingTitle').textContent = 'Your restaurant is ready!';
+                document.getElementById('processingSubtitle').innerHTML =
+                    '<a href="{{ route("dashboard", ["locale" => app()->getLocale()]) }}" class="btn btn-dark rounded-pill fw-semibold px-4 py-2 mt-3">Go to Dashboard</a>';
+            }
+
+            function resetProcessingPanel() {
+                document.getElementById('processingSpinner').classList.remove('d-none');
+                document.getElementById('processingTitle').textContent = 'Setting up your restaurant';
+                document.getElementById('processingSubtitle').textContent =
+                    'This may take a few minutes. Please don\'t close this page.';
+                document.getElementById('pipelineError').classList.add('d-none');
+                ['saving', 'scraping', 'brand'].forEach(function(step) {
+                    updateStep(step, 'pending');
+                });
+            }
+
+            async function runPipeline(placeId) {
+                var businessId = null;
+
+                // Step 1: Extract business info
+                updateStep('saving', 'active', 'Fetching details from Google Places...');
+                try {
+                    var res = await fetch('/api/pipeline/extract-info', {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify({ place_id: placeId })
+                    });
+                    var data = await res.json();
+
+                    if (res.status === 409) {
+                        document.getElementById('processingPanel').classList.add('d-none');
+                        document.getElementById('bizExistsOverlay').classList.remove('d-none');
+                        return;
+                    }
+
+                    if (!res.ok) {
+                        throw new Error(data.message || data.error || 'Failed to extract business info.');
+                    }
+
+                    businessId = data.business_id;
+                    updateStep('saving', 'done', 'Business details saved successfully.');
+                } catch (err) {
+                    updateStep('saving', 'error', err.message);
+                    showError(err.message);
+                    return;
+                }
+
+                // Step 2: Scrape menu from microservice
+                updateStep('scraping', 'active', 'Searching delivery platforms & scraping menu...');
+                try {
+                    var res = await fetch('/api/pipeline/scrape-menu', {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify({ business_id: businessId })
+                    });
+                    var data = await res.json();
+
+                    if (!res.ok) {
+                        throw new Error(data.message || 'Failed to scrape menu.');
+                    }
+
+                    var menuInfo = data.menu || {};
+                    if (menuInfo.scraped) {
+                        updateStep('scraping', 'done', menuInfo.message || 'Menu scraped successfully.');
+                    } else {
+                        updateStep('scraping', 'skipped', menuInfo.message || 'No menu source found. Continuing...');
+                    }
+                } catch (err) {
+                    updateStep('scraping', 'skipped', 'Menu scraping skipped: ' + err.message);
+                }
+
+                // Step 3: Generate brand identity
+                updateStep('brand', 'active', 'Generating headlines, hero image & brand colors...');
+                try {
+                    var res = await fetch('/api/pipeline/generate-brand', {
+                        method: 'POST',
+                        headers: headers(),
+                        body: JSON.stringify({ business_id: businessId })
+                    });
+                    var data = await res.json();
+
+                    if (!res.ok) {
+                        throw new Error(data.message || 'Failed to generate brand.');
+                    }
+
+                    var brandInfo = data.brand || {};
+                    var details = [];
+                    if (brandInfo.authority_headline_en) details.push('Authority headline');
+                    if (brandInfo.emotional_sentence_en) details.push('Emotional statement');
+                    if (brandInfo.hero_img) details.push('Hero image');
+                    if (brandInfo.brand_colors) details.push('Color palette');
+
+                    updateStep('brand', 'done', details.length ? details.join(' \u2022 ') : 'Brand generated.');
+                } catch (err) {
+                    updateStep('brand', 'error', err.message);
+                    showError('Brand generation failed: ' + err.message);
+                    return;
+                }
+
+                showSuccess();
+            }
+
+            var lastPlaceId = null;
+
+            function selectPlace(placeId) {
+                if (!placeId) return;
+                lastPlaceId = placeId;
+
+                document.getElementById('searchPanel').classList.add('d-none');
+                document.getElementById('processingPanel').classList.remove('d-none');
+                resetProcessingPanel();
+
+                runPipeline(placeId);
+            }
+
+            document.getElementById('retryBtn').addEventListener('click', function() {
+                if (!lastPlaceId) {
+                    document.getElementById('processingPanel').classList.add('d-none');
+                    document.getElementById('searchPanel').classList.remove('d-none');
+                    return;
+                }
+                resetProcessingPanel();
+                runPipeline(lastPlaceId);
+            });
 
             function handleSearch() {
                 var query = input.value.trim();

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class MenuItem extends Model
 {
@@ -19,12 +21,31 @@ class MenuItem extends Model
         'display_order',
     ];
 
+    protected $appends = ['picture_url'];
+
     protected function casts(): array
     {
         return [
             'price' => 'decimal:2',
             'display_order' => 'integer',
         ];
+    }
+
+    protected function pictureUrl(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            if (empty($this->image)) {
+                return null;
+            }
+
+            if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+                return $this->image;
+            }
+
+            return Storage::disk('public')->exists($this->image)
+                ? asset('storage/' . $this->image)
+                : null;
+        });
     }
 
     public function category(): BelongsTo

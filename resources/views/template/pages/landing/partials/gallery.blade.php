@@ -37,7 +37,7 @@
                 @foreach($galleryItems as $idx => $item)
                     @php
                         $itemName = $locale === 'ar' ? ($item->name_ar ?? $item->name_en) : ($item->name_en ?? $item->name_ar);
-                        $imgSrc = Str::startsWith($item->picture_url, 'http') ? $item->picture_url : asset($item->picture_url);
+                        $imgSrc = $item->picture_url;
                     @endphp
                     <div class="col-6 col-md-4">
                         <button type="button" class="popular-items__card w-100" data-gallery-index="{{ $idx }}">

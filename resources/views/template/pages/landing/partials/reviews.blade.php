@@ -23,7 +23,12 @@
                                 data-collapsed="true">{{ __('messages.view_more') }}</a>
                         @endif
                         <div class="d-flex align-items-center gap-2 mt-auto pt-2">
-                            <img src="https://i.pravatar.cc/40?img={{ 10 + $idx }}" alt="{{ $review->author_name }}" class="rounded-circle" width="32" height="32">
+                            @php
+                                $avatarSrc = $review->reviewer_image_path
+                                    ? (Str::startsWith($review->reviewer_image_path, 'http') ? $review->reviewer_image_path : asset('storage/' . $review->reviewer_image_path))
+                                    : 'https://ui-avatars.com/api/?name=' . urlencode($review->author_name ?? 'C') . '&size=40&background=e9ecef&color=495057&bold=true';
+                            @endphp
+                            <img src="{{ $avatarSrc }}" alt="{{ $review->author_name }}" class="rounded-circle" width="32" height="32">
                             <span class="fw-semibold" style="font-size: 0.88rem;">{{ $review->author_name ?? 'Customer' }}</span>
                         </div>
                     </div>

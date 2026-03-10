@@ -1,20 +1,24 @@
 @php
-    $heroImg =
-        $business->hero_img ?? false
-            ? (Str::startsWith($business->hero_img, 'http')
-                ? $business->hero_img
-                : asset($business->hero_img))
-            : asset('images/hero.jpg');
-
     $locale = app()->getLocale();
-    $headline =
-        $locale === 'ar'
-            ? $business->authority_headline_ar ?? __('messages.hero_headline_1')
-            : $business->authority_headline_en ?? __('messages.hero_headline_1');
-    $subtitle =
-        $locale === 'ar'
-            ? $business->emotional_sentence_ar ?? __('messages.hero_subtitle')
-            : $business->emotional_sentence_en ?? __('messages.hero_subtitle');
+    $heroImg = null;
+    if (($business ?? null) && $business->hero_img) {
+        $heroImg = Str::startsWith($business->hero_img, 'http')
+            ? $business->hero_img
+            : asset('storage/' . $business->hero_img);
+    }
+    $heroImg = $heroImg ?? asset('images/hero.jpg');
+
+    $headline = ($business ?? null)
+        ? ($locale === 'ar'
+            ? ($business->authority_headline_ar ?? $business->authority_headline_en ?? __('messages.hero_headline_1'))
+            : ($business->authority_headline_en ?? __('messages.hero_headline_1')))
+        : __('messages.hero_headline_1');
+
+    $subtitle = ($business ?? null)
+        ? ($locale === 'ar'
+            ? ($business->emotional_sentence_ar ?? $business->emotional_sentence_en ?? __('messages.hero_subtitle'))
+            : ($business->emotional_sentence_en ?? __('messages.hero_subtitle')))
+        : __('messages.hero_subtitle');
 @endphp
 
 <section class="hero" style="background-image: url('{{ $heroImg }}');">

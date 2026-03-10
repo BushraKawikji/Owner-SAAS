@@ -4,7 +4,7 @@
         @php
                 $headerBiz = $business ?? (auth()->check() ? \App\Models\Business::where('user_id', auth()->id())->first() : null);
             $logoSrc = ($headerBiz && $headerBiz->logo)
-                ? (Str::startsWith($headerBiz->logo, ['http://', 'https://']) ? $headerBiz->logo : asset($headerBiz->logo))
+                ? (Str::startsWith($headerBiz->logo, ['http://', 'https://']) ? $headerBiz->logo : asset('storage/' . $headerBiz->logo))
                 : asset('images/logo.png');
         @endphp
         <a class="menu-header__logo" href="{{ locale_url('/') }}">

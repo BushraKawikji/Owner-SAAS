@@ -41,7 +41,7 @@
                 @foreach($featuredMenuItems as $item)
                     @php
                         $itemName = $locale === 'ar' ? ($item->name_ar ?? $item->name_en) : ($item->name_en ?? $item->name_ar);
-                        $imgSrc = Str::startsWith($item->picture_url, 'http') ? $item->picture_url : asset($item->picture_url);
+                        $imgSrc = $item->picture_url;
                     @endphp
                     <x-template::featured-card
                         :name="$itemName"
