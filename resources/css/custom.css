@@ -5,12 +5,12 @@
 
 /* ---------- CSS Variables ---------- */
 :root {
-    --color-primary: #427A43;
-    --color-primary-hover: #005F02;
-    --color-primary-light: #5a9a5b;
+    --color-primary: #D95F24;
+    --color-primary-hover: #B84C1C;
+    --color-primary-light: #E98554;
     --color-dark: #1a1a1a;
     --color-white: #ffffff;
-    --font-display: 'Playfair Display', Georgia, serif;
+    --font-display: 'Inter', system-ui, -apple-system, sans-serif;
     --font-body: 'Inter', system-ui, -apple-system, sans-serif;
     --header-height: 72px;
 }
@@ -582,7 +582,7 @@ body {
     border: 1px solid #ccc;
     border-radius: 10px;
     font-size: 1.15rem;
-    color: var(--color-dark);
+    color: var(--color-primary);
     cursor: pointer;
     transition: background 0.15s;
 }
@@ -700,11 +700,11 @@ body {
 
 .menu-sidebar__link:hover {
     background: #f7f7f7;
-    color: var(--color-dark);
+    color: var(--color-primary);
 }
 
 .menu-sidebar__link--active {
-    background: var(--color-dark);
+    background: var(--color-primary);
     color: #fff;
     font-weight: 600;
     border-left-color: transparent;
@@ -712,7 +712,7 @@ body {
 }
 
 .menu-sidebar__link--active:hover {
-    background: var(--color-dark);
+    background: var(--color-primary);
     color: #fff;
 }
 
@@ -880,13 +880,9 @@ body {
     transition: background 0.15s, border-color 0.15s;
 }
 
-.menu-info__order-btn:hover {
-    border-color: var(--color-dark);
-}
-
 .menu-info__order-btn--active {
-    background: var(--color-dark);
-    border-color: var(--color-dark);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
     color: #fff;
 }
 
@@ -1700,11 +1696,8 @@ body {
 /* =============================================================================
    RTL SUPPORT (Arabic)
    ============================================================================= */
-[dir="rtl"] body {
-    font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
-}
-
 [dir="rtl"] {
+    --font-display: 'Tajawal', system-ui, -apple-system, sans-serif;
     --font-body: 'Tajawal', system-ui, -apple-system, sans-serif;
 }
 
@@ -1720,9 +1713,9 @@ body {
     content: "\f285";
 }
 
-[dir="rtl"] .offcanvas-end {
-    right: auto;
-    left: 0;
+[dir="rtl"] .offcanvas-header .btn-close {
+    margin-left: calc(-.5 * var(--bs-offcanvas-padding-x));
+    margin-right: auto;
 }
 
 [dir="rtl"] .text-start {

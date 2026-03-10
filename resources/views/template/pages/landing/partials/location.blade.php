@@ -12,6 +12,12 @@
         ? "https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d3000!2d{$bizLng}!3d{$bizLat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sus"
         : "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3046.5!2d-75.2224!3d40.1545!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNDBcdTAwYjAwOScxNi4yIk4gNzVcdTAwYjAxMyc0MC42Ilc!5e0!3m2!1sen!2sus!4v1600000000000";
     $openingHours = $biz->opening_hours ?? null;
+    $formatTime = function($text) use ($locale) {
+        if ($locale === 'ar') {
+            return str_replace(['AM', 'am', 'PM', 'pm'], ['ص', 'ص', 'م', 'م'], $text);
+        }
+        return $text;
+    };
 @endphp
 
 <section class="py-4 py-lg-5">
@@ -66,15 +72,15 @@
                     {{-- Desktop: address + contacts side by side --}}
                     <div class="d-none d-lg-flex gap-5">
                         @if($bizAddress)
-                            <div>
+                            <div style="flex: 1; min-width: 0;">
                                 <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.address') }}</span>
                                 <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">{{ $bizAddress }}</p>
                             </div>
                         @endif
                         @if($bizPhone)
-                            <div>
+                            <div style="flex-shrink: 0;">
                                 <span class="d-block text-muted fw-semibold mb-1" style="font-size: 0.78rem;">{{ __('messages.contacts') }}</span>
-                                <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6;">{{ $bizPhone }}</p>
+                                <p class="mb-0" style="font-size: 0.88rem; line-height: 1.6; white-space: nowrap;">{{ $bizPhone }}</p>
                             </div>
                         @endif
                     </div>
@@ -98,17 +104,17 @@
                                     @endphp
                                     <tr data-day="{{ $jsDayIndex }}">
                                         <td class="pe-5" style="width:140px;">{{ $dayName }}</td>
-                                        <td>{{ $dayHours }}</td>
+                                        <td>{{ $formatTime($dayHours) }}</td>
                                     </tr>
                                 @endforeach
                             @else
-                                <tr data-day="0"><td class="pe-5" style="width:140px;">{{ __('messages.sunday') }}</td><td>12:00 PM - 9:00 PM</td></tr>
-                                <tr data-day="1"><td class="pe-5">{{ __('messages.monday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                                <tr data-day="2"><td class="pe-5">{{ __('messages.tuesday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                                <tr data-day="3"><td class="pe-5">{{ __('messages.wednesday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                                <tr data-day="4"><td class="pe-5">{{ __('messages.thursday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                                <tr data-day="5"><td class="pe-5">{{ __('messages.friday') }}</td><td>11:30 AM - 9:00 PM</td></tr>
-                                <tr data-day="6"><td class="pe-5">{{ __('messages.saturday') }}</td><td>12:00 PM - 9:00 PM</td></tr>
+                                <tr data-day="0"><td class="pe-5" style="width:140px;">{{ __('messages.sunday') }}</td><td>{{ $formatTime('12:00 PM - 9:00 PM') }}</td></tr>
+                                <tr data-day="1"><td class="pe-5">{{ __('messages.monday') }}</td><td>{{ $formatTime('11:30 AM - 9:00 PM') }}</td></tr>
+                                <tr data-day="2"><td class="pe-5">{{ __('messages.tuesday') }}</td><td>{{ $formatTime('11:30 AM - 9:00 PM') }}</td></tr>
+                                <tr data-day="3"><td class="pe-5">{{ __('messages.wednesday') }}</td><td>{{ $formatTime('11:30 AM - 9:00 PM') }}</td></tr>
+                                <tr data-day="4"><td class="pe-5">{{ __('messages.thursday') }}</td><td>{{ $formatTime('11:30 AM - 9:00 PM') }}</td></tr>
+                                <tr data-day="5"><td class="pe-5">{{ __('messages.friday') }}</td><td>{{ $formatTime('11:30 AM - 9:00 PM') }}</td></tr>
+                                <tr data-day="6"><td class="pe-5">{{ __('messages.saturday') }}</td><td>{{ $formatTime('12:00 PM - 9:00 PM') }}</td></tr>
                             @endif
                         </tbody>
                     </table>

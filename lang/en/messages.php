@@ -41,13 +41,13 @@ return [
     // FAQ
     'faq_heading' => 'Frequently Asked Questions',
     'faq_q1' => 'What are you known for?',
-    'faq_a1' => 'We are known for Chicken Biryani, Chicken Tikka Masala, Pakora, Keema, Kebab, Korma, Chutneys, Garlic Naan, Vindaloo, Lamb Biryani, Kabob, Kadai Paneer, Paratha, Lamb Korma, Samosas, Paneer Tikka Masala, Fish Curry, Halal Food, Lamb Tikka Masala, Tikka Masala, Curry, Butter Chicken, Lamb Keema, Naan, Tandoori Chicken, Chicken Korma, Saag, Vegetable Biryani, Raita, Malai Kofta, Dosa, Vegetarian Food, Biryani, Navratan Korma, Samosa, Aloo Gobi, Lassi, Saag Paneer, Masala, Basmati Rice, Gobi Manchurian, Masala Dosa, and Kofta Curry',
+    'faq_a1' => 'We are known for delivering a distinctive Saudi cuisine experience, with a focus on light Saudi breakfast dishes crafted with flavors that suit all tastes, along with fast service and high quality.',
     'faq_q2' => 'What meals do you serve?',
-    'faq_a2' => 'We serve Lunch and Dinner throughout the week. Check our website or call us for our latest hours and specials.',
+    'faq_a2' => 'We specialize in light Saudi breakfast dishes inspired by authentic Saudi flavors.',
     'faq_q3' => 'Do you offer delivery or takeout?',
-    'faq_a3' => 'Yes! We offer both delivery and takeout. You can order directly from our website to save on fees and earn rewards.',
+    'faq_a3' => 'You can order food through the Dawaar Al Saadah app, which allows you to place orders, track them, and benefit from the loyalty points program.',
     'faq_q4' => 'What areas do you serve?',
-    'faq_a4' => 'We serve the greater Ambler area and surrounding neighborhoods. Check our delivery zone on the ordering page for exact coverage.',
+    'faq_a4' => 'We serve customers through more than 160 branches across Saudi Arabia, in addition to branches in select Gulf, Arab, and international countries.',
 
     // Location
     'restaurant_name' => 'Saffron Indian Kitchen',

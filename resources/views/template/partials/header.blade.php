@@ -54,7 +54,7 @@
     </nav>
 
     {{-- Mobile offcanvas side menu --}}
-    <div class="offcanvas offcanvas-end" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel"
+    <div class="offcanvas {{ app()->getLocale() === 'ar' ? 'offcanvas-start' : 'offcanvas-end' }}" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel"
         style="z-index: 1060;">
 
         <div class="offcanvas-header border-bottom">
