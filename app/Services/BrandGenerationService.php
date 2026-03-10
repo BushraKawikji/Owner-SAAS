@@ -5,320 +5,356 @@ namespace App\Services;
 use App\Models\Business;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
-/**
- * Generates brand copy and imagery for a business:
- *   - Authority headline EN + AR  ("Best [X] in [City]")
- *   - Emotional sentence  EN + AR  (story-based from website if available, else quality-based)
- *   - Hero image (wide-format header image via DALL-E 3, stored under hero-images/)
- *
- * Call generate() to run all three and persist in one save().
- * Each method can also be called individually — call $business->save() yourself afterward.
- */
 class BrandGenerationService
 {
-    private const OPENAI_CHAT_URL = 'https://api.openai.com/v1/chat/completions';
-
+    private const OPENAI_CHAT_URL  = 'https://api.openai.com/v1/chat/completions';
     private const OPENAI_IMAGE_URL = 'https://api.openai.com/v1/images/generations';
-
-    private const CHAT_TIMEOUT_SECONDS = 55;
-
-    private const IMAGE_TIMEOUT_SECONDS = 60;
-
-    private const FETCH_TIMEOUT_SECONDS = 20;
-
-    private const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+    private const CHAT_TIMEOUT     = 55;
+    private const IMAGE_TIMEOUT    = 60;
+    private const FETCH_TIMEOUT    = 20;
 
     private string $apiKey;
-
     private string $model;
 
-    private MenuScraperService $menuScraperService;
-
-    public function __construct(MenuScraperService $menuScraperService)
+    public function __construct()
     {
         $this->apiKey = (string) config('services.openai.api_key');
-        $this->model = (string) config('services.openai.responses_model', 'gpt-4o');
-        $this->menuScraperService = $menuScraperService;
+        $this->model  = (string) config('services.openai.responses_model', 'gpt-4o');
     }
 
-    /**
-     * Run all three brand generators (authority headline, emotional sentence, hero image) and save the business.
-     */
+    // Generates the brand for a business by generating authority headline, emotional sentence, hero image, and extracting brand colors.
     public function generate(Business $business): void
     {
         $this->generateAuthorityHeadline($business);
         $this->generateEmotionalSentence($business);
         $this->generateHeroImage($business);
-
-        $business->save();
-        Log::info('BrandGeneration: completed', ['business_id' => $business->id]);
+        $this->extractBrandColors($business);
     }
 
-    /**
-     * Generate "Best [X] in [City]" headline in English and Arabic.
-     * Assigns authority_headline_en and authority_headline_ar directly on $business (does NOT save).
-     */
     public function generateAuthorityHeadline(Business $business): void
     {
-        $cityEn = $business->city_en ?? '';
-        $cityAr = $business->city_ar ?? $cityEn;
-        $primaryEn = $business->primary_category_en ?? '';
-        $primaryAr = $business->primary_category_ar ?? $primaryEn;
-        $secondaryEn = $business->secondary_category_en ?? '';
-        $secondaryAr = $business->secondary_category_ar ?? $secondaryEn;
-        $typeName = $business->businessType?->type_name ?? $primaryEn;
-
         $prompt = sprintf(
-            'Generate a short, impactful authority headline for a business. ' .
-            'Structure: "Best [Business Type Focus] in [City]". ' .
-            'Primary category: "%s" (Arabic: "%s"), secondary: "%s" (Arabic: "%s"). Business type: "%s". City: "%s" (Arabic: "%s"). ' .
-            'Examples: "Best Shawarma in Riyadh", "Best Italian Food in Jeddah", "Best Coffee in Khobar". ' .
-            'Reply with ONLY a JSON object: {"authority_headline_en": "Best ... in ...", "authority_headline_ar": "أفضل ... في ..."}. Keep both short and impactful.',
-            $primaryEn, $primaryAr,
-            $secondaryEn, $secondaryAr,
-            $typeName,
-            $cityEn, $cityAr
+            'Generate a short authority headline for a business. ' .
+                'Structure: "Best [Business Type] in [City]". ' .
+                'Primary category: "%s" (Arabic: "%s"), secondary: "%s" (Arabic: "%s"). City: "%s" (Arabic: "%s"). ' .
+                'Examples: "Best Shawarma in Riyadh", "Best Italian Food in Jeddah", "Best Coffee in Khobar". ' .
+                'Reply with ONLY: {"authority_headline_en": "...", "authority_headline_ar": "..."}',
+            $business->primary_category_en ?? '',
+            $business->primary_category_ar ?? '',
+            $business->secondary_category_en ?? '',
+            $business->secondary_category_ar ?? '',
+            $business->city_en ?? '',
+            $business->city_ar ?? ''
         );
 
-        $data = $this->chatJson(
-            'You generate authority headlines in English and Arabic. Reply only with the JSON object.',
-            $prompt,
-            200,
-            'BrandGeneration: generateAuthorityHeadline'
+        $data = $this->callChatApi(
+            system: 'You generate authority headlines in English and Arabic. Reply only with the JSON object.',
+            prompt: $prompt,
+            maxTokens: 200,
+            context: 'generateAuthorityHeadline'
         );
 
         if ($data === null) {
             return;
         }
 
-        $en = trim((string) ($data['authority_headline_en'] ?? ''));
-        $ar = trim((string) ($data['authority_headline_ar'] ?? ''));
-
-        if ($en !== '') {
-            $business->authority_headline_en = $en;
-        }
-        if ($ar !== '') {
-            $business->authority_headline_ar = $ar;
-        }
+        $business->update([
+            'authority_headline_en' => filled($data['authority_headline_en'] ?? '') ? trim($data['authority_headline_en']) : null,
+            'authority_headline_ar' => filled($data['authority_headline_ar'] ?? '') ? trim($data['authority_headline_ar']) : null,
+        ]);
     }
 
-    /**
-     * Generate emotional sentence in English and Arabic.
-     * Uses website About Us / story if available; otherwise derives from categories and location.
-     * Assigns emotional_sentence_en and emotional_sentence_ar directly on $business (does NOT save).
-     */
     public function generateEmotionalSentence(Business $business): void
     {
-        $primaryEn = $business->primary_category_en ?? '';
-        $primaryAr = $business->primary_category_ar ?? $primaryEn;
-        $secondaryEn = $business->secondary_category_en ?? '';
-        $secondaryAr = $business->secondary_category_ar ?? $secondaryEn;
-        $cityEn = $business->city_en ?? '';
-        $cityAr = $business->city_ar ?? $cityEn;
 
-        $websiteText = $this->fetchWebsiteStoryText($business->website_url ?? '');
-
-        if ($websiteText !== '') {
-            $prompt = sprintf(
-                'Based on this excerpt from the business website (About Us / story / history): "%s". ' .
-                'Generate a short emotional sentence (1-2 sentences) that captures their story or passion, in English and Arabic. ' .
-                'Example: "Our family\'s traditional Italian recipes brought to Jeddah." ' .
-                'Reply with ONLY a JSON object: {"emotional_sentence_en": "...", "emotional_sentence_ar": "..."}.',
-                mb_substr($websiteText, 0, 3000)
-            );
-        } else {
-            $prompt = sprintf(
-                'Generate a short quality-based emotional sentence for this business. ' .
-                'Primary category: "%s" (AR: "%s"), secondary: "%s" (AR: "%s"). City: "%s" (AR: "%s"). ' .
+        $prompt = sprintf(
+            'Generate a short quality-based emotional sentence for this business. ' .
+                'Primary category: "%s" (Arabic: "%s"), secondary: "%s" (Arabic: "%s"). City: "%s" (Arabic: "%s"). ' .
                 'Examples: ' .
-                'Shawarma in Riyadh -> "Serving authentic shawarma made with fresh ingredients and bold flavors." ' .
-                'Italian in Jeddah -> "Inspired by traditional Italian flavors, crafted with passion in the heart of Jeddah." ' .
-                'Coffee in Khobar -> "A cozy space serving freshly brewed coffee made with care and quality." ' .
-                'Reply with ONLY a JSON object: {"emotional_sentence_en": "...", "emotional_sentence_ar": "..."}.',
-                $primaryEn, $primaryAr,
-                $secondaryEn, $secondaryAr,
-                $cityEn, $cityAr
-            );
-        }
+                '"Serving authentic shawarma made with fresh ingredients and bold flavors." ' .
+                '"Inspired by traditional Italian flavors, crafted with passion in the heart of Jeddah." ' .
+                'Reply with ONLY: {"emotional_sentence_en": "...", "emotional_sentence_ar": "..."}.',
+            $business->primary_category_en ?? '',
+            $business->primary_category_ar ?? '',
+            $business->secondary_category_en ?? '',
+            $business->secondary_category_ar ?? '',
+            $business->city_en ?? '',
+            $business->city_ar ?? ''
+        );
 
-        $data = $this->chatJson(
-            'You generate short emotional brand sentences in English and Arabic. Reply only with the JSON object.',
-            $prompt,
-            300,
-            'BrandGeneration: generateEmotionalSentence'
+        $data = $this->callChatApi(
+            system: 'You generate short emotional brand sentences in English and Arabic. Reply only with the JSON object.',
+            prompt: $prompt,
+            maxTokens: 300,
+            context: 'generateEmotionalSentence'
         );
 
         if ($data === null) {
             return;
         }
 
-        $en = trim((string) ($data['emotional_sentence_en'] ?? ''));
-        $ar = trim((string) ($data['emotional_sentence_ar'] ?? ''));
-
-        if ($en !== '') {
-            $business->emotional_sentence_en = $en;
-        }
-        if ($ar !== '') {
-            $business->emotional_sentence_ar = $ar;
-        }
+        $business->update([
+            'emotional_sentence_en' => filled($data['emotional_sentence_en'] ?? '') ? trim($data['emotional_sentence_en']) : null,
+            'emotional_sentence_ar' => filled($data['emotional_sentence_ar'] ?? '') ? trim($data['emotional_sentence_ar']) : null,
+        ]);
     }
 
-    /**
-     * Generate a wide-format (1792x1024) hero/header image via DALL-E 3.
-     * Downloads the image and assigns the stored path to $business->hero_img (does NOT save).
-     */
     public function generateHeroImage(Business $business): void
-    {
-        $typeName = $business->businessType?->type_name ?? $business->primary_category_en ?? 'restaurant';
-        $primary = $business->primary_category_en ?? $business->primary_category_ar ?? '';
-        $city = $business->city_en ?? $business->city_ar ?? '';
+ {
+        $foodTypes = implode(', ', array_filter([
+            $business->primary_category_en,
+            $business->secondary_category_en,
+        ]));
 
         $prompt = sprintf(
-            'High-quality, wide-format website header image for a %s business. %s. Location: %s. ' .
-            'Visually represent the type of food or beverage: appetizing, photorealistic, suitable for customer attraction. ' .
-            'Examples: pizza restaurant -> large close-up of freshly baked pizza; ' .
-            'shawarma -> beautifully wrapped shawarma with fresh ingredients; ' .
-            'coffee shop -> artistic coffee cup with latte art in a cozy setting. ' .
-            'No text or logos in the image. Professional, inviting, wide aspect ratio.',
-            $typeName,
-            $primary ?: 'Food and beverage',
-            $city ?: 'Saudi Arabia'
+            'Ultra realistic editorial food photography hero image for a restaurant website.
+    
+    Restaurant name: "%s".
+    Food type: %s.
+    
+    Create a photorealistic top-down flat lay composition of beautifully plated dishes that represent the cuisine.
+    Arrange plates, bowls, and ingredients mainly around the edges of the frame, leaving a large clean negative space in the center for website hero content.
+    
+    Style and composition:
+    - professional restaurant food photography
+    - authentic textures and natural colors
+    - elegant plating and high-end presentation
+    - neutral stone or wooden table background
+    - minimal props
+    - High-quality, wide-format photography
+    - clean modern layout suitable for a website hero section
+    
+    Lighting:
+    - soft natural daylight
+    - subtle shadows
+    - realistic DSLR photography look
+    - 50mm lens style depth and detail
+    
+    The image must look like a real professional food photoshoot, not AI-generated.
+    
+    Constraints:
+    - no text
+    - no logos
+    - no watermark
+    - no typography
+    - no UI elements
+    
+    Wide cinematic composition for a website hero banner.',
+            $business->name_en ?? $business->name_ar ?? 'Restaurant',
+            $foodTypes ?: 'restaurant cuisine'
         );
 
-        try {
-            $response = Http::withToken($this->apiKey)
-                ->timeout(self::IMAGE_TIMEOUT_SECONDS)
-                ->post(self::OPENAI_IMAGE_URL, [
-                    'model' => 'dall-e-3',
-                    'prompt' => $prompt,
-                    'n' => 1,
-                    'size' => '1792x1024',
-                ]);
-
-            if (! $response->successful()) {
-                Log::warning('BrandGeneration: generateHeroImage API failed', [
-                    'business_id' => $business->id,
-                    'status' => $response->status(),
-                    'error' => $response->json('error.message'),
-                ]);
-
-                return;
-            }
-
-            $imageUrl = $response->json('data.0.url');
-            if (empty($imageUrl)) {
-                Log::warning('BrandGeneration: generateHeroImage returned no URL', ['business_id' => $business->id]);
-
-                return;
-            }
-
-            $storedPath = $this->menuScraperService->downloadAndStoreImage($imageUrl, 'hero-images');
-            if ($storedPath !== null) {
-                $business->hero_img = $storedPath;
-            }
-        } catch (\Throwable $e) {
-            Log::warning('BrandGeneration: generateHeroImage exception', [
-                'business_id' => $business->id,
-                'message' => $e->getMessage(),
+        $response = Http::withToken($this->apiKey)
+            ->timeout(self::IMAGE_TIMEOUT)
+            ->post(self::OPENAI_IMAGE_URL, [
+                'model'  => 'dall-e-3',
+                'prompt' => $prompt,
+                'n'      => 1,
+                'size'   => '1792x1024',
             ]);
+
+        if (! $response->successful()) {
+            Log::warning('BrandGeneration: generateHeroImage failed', [
+                'business_id' => $business->id,
+                'error'       => $response->json('error.message'),
+            ]);
+            return;
+        }
+
+        $imageUrl = $response->json('data.0.url');
+
+        if (empty($imageUrl)) {
+            Log::warning('BrandGeneration: generateHeroImage returned no URL', [
+                'business_id' => $business->id
+            ]);
+            return;
+        }
+
+        $storedPath = $this->downloadAndStoreImage($imageUrl, $business->id);
+
+        if ($storedPath !== null) {
+            $business->update(['hero_img' => $storedPath]);
         }
     }
 
     /**
-     * Call OpenAI Chat Completions with response_format json_object.
-     * Logs the actual API error (status + message) on failure instead of silently returning null.
-     *
-     * @return array<string, mixed>|null
+     * Downloads an image from a URL, compresses it, and stores it in the given folder.
+     * Returns the stored path or null on failure.
      */
-    private function chatJson(string $systemPrompt, string $userPrompt, int $maxTokens, string $logContext): ?array
+    private function downloadAndStoreImage(string $url, int $businessId): ?string
     {
         try {
-            $response = Http::withToken($this->apiKey)
-                ->timeout(self::CHAT_TIMEOUT_SECONDS)
-                ->post(self::OPENAI_CHAT_URL, [
-                    'model' => $this->model,
-                    'messages' => [
-                        ['role' => 'system', 'content' => $systemPrompt],
-                        ['role' => 'user', 'content' => $userPrompt],
-                    ],
-                    'temperature' => 0.3,
-                    'max_tokens' => $maxTokens,
-                    'response_format' => ['type' => 'json_object'],
-                ]);
+            $response = Http::timeout(self::FETCH_TIMEOUT)->get($url);
 
             if (! $response->successful()) {
-                Log::warning("{$logContext}: API error", [
-                    'status' => $response->status(),
-                    'error' => $response->json('error.message'),
-                ]);
-
                 return null;
             }
 
-            $content = $response->json('choices.0.message.content');
-            $decoded = is_string($content) ? json_decode($content, true) : $content;
+            $imageData    = $response->body();
+            $imageResource = imagecreatefromstring($imageData);
 
-            if (! is_array($decoded)) {
-                Log::warning("{$logContext}: response not a valid JSON object", ['content' => $content]);
-
+            if ($imageResource === false) {
                 return null;
             }
 
-            return $decoded;
+            $filename = "hero-images/{$businessId}_" . time() . '.jpg';
+
+            ob_start();
+            imagejpeg($imageResource, null, 80);
+            $compressed = ob_get_clean();
+            imagedestroy($imageResource);
+
+            Storage::disk('public')->put($filename, $compressed);
+
+            return $filename;
         } catch (\Throwable $e) {
-            Log::warning("{$logContext}: exception", ['message' => $e->getMessage()]);
-
+            Log::warning('BrandGeneration: downloadAndStoreImage failed', [
+                'business_id' => $businessId,
+                'message'     => $e->getMessage(),
+            ]);
             return null;
         }
     }
 
     /**
-     * Try About Us / story pages on the business website; return visible text for GPT context.
+     * Calls the OpenAI Chat API and returns the decoded JSON response, or null on failure.
+     *
+     * @return array<string, mixed>|null
      */
-    private function fetchWebsiteStoryText(string $websiteUrl): string
-    {
-        $websiteUrl = trim($websiteUrl);
-        if ($websiteUrl === '' || ! filter_var($websiteUrl, FILTER_VALIDATE_URL)) {
-            return '';
-        }
-
-        $parsed = parse_url($websiteUrl);
-        $host = $parsed['host'] ?? '';
-        if ($host === '') {
-            return '';
-        }
-
-        $scheme = $parsed['scheme'] ?? 'https';
-        $baseUrl = $scheme . '://' . $host;
-        $paths = ['/about', '/about-us', '/our-story', '/story', '/who-we-are', '/contact', '/'];
-
-        foreach ($paths as $path) {
-            $html = $this->fetchHtml($baseUrl . $path);
-            if ($html === '') {
-                continue;
-            }
-
-            $text = strip_tags(preg_replace('/<script[^>]*>.*?<\/script>/is', '', $html));
-            $text = trim(preg_replace('/\s+/', ' ', $text));
-            if (mb_strlen($text) > 150) {
-                return $text;
-            }
-        }
-
-        return '';
-    }
-
-    private function fetchHtml(string $url): string
+    private function callChatApi(string $system, string $prompt, int $maxTokens, string $context): ?array
     {
         try {
-            $response = Http::withHeaders(['User-Agent' => self::USER_AGENT])
-                ->timeout(self::FETCH_TIMEOUT_SECONDS)
-                ->get($url);
+            $response = Http::withToken($this->apiKey)
+                ->timeout(self::CHAT_TIMEOUT)
+                ->post(self::OPENAI_CHAT_URL, [
+                    'model'           => $this->model,
+                    'messages'        => [
+                        ['role' => 'system', 'content' => $system],
+                        ['role' => 'user',   'content' => $prompt],
+                    ],
+                    'temperature'     => 0.3,
+                    'max_tokens'      => $maxTokens,
+                    'response_format' => ['type' => 'json_object'],
+                ]);
 
-            return $response->successful() ? $response->body() : '';
+            if (! $response->successful()) {
+                Log::warning("BrandGeneration: {$context} API error", [
+                    'status' => $response->status(),
+                    'error'  => $response->json('error.message'),
+                ]);
+                return null;
+            }
+
+            $content = $response->json('choices.0.message.content');
+            $decoded = is_string($content) ? json_decode($content, true) : null;
+
+            if (! is_array($decoded)) {
+                Log::warning("BrandGeneration: {$context} invalid JSON response", ['content' => $content]);
+                return null;
+            }
+
+            return $decoded;
         } catch (\Throwable $e) {
-            return '';
+            Log::warning("BrandGeneration: {$context} exception", ['message' => $e->getMessage()]);
+            return null;
         }
+    }
+
+    public function extractBrandColors(Business $business): void
+    {
+        if (empty($business->logo)) {
+            Log::warning('BrandGeneration: extractBrandColors — no logo found', ['business_id' => $business->id]);
+            return;
+        }
+
+        $logoPath = public_path('storage/' . $business->logo);
+
+        if (! file_exists($logoPath)) {
+            Log::warning('BrandGeneration: extractBrandColors — logo file not found', [
+                'business_id' => $business->id,
+                'path'        => $logoPath,
+            ]);
+            return;
+        }
+
+        $image = imagecreatefromstring(file_get_contents($logoPath));
+
+        if ($image === false) {
+            Log::warning('BrandGeneration: extractBrandColors — could not read image', ['business_id' => $business->id]);
+            return;
+        }
+
+        // Scale down to 50x50 to speed up pixel sampling
+        $resized = imagescale($image, 50, 50);
+        imagedestroy($image);
+
+        $colors = $this->sampleColors($resized);
+        imagedestroy($resized);
+
+        if (empty($colors)) {
+            return;
+        }
+
+        $business->brandColor()->updateOrCreate(
+            ['business_id' => $business->id],
+            [
+                'primary_color'   => $this->normalizeHex($colors[0] ?? null),
+                'secondary_color' => $this->normalizeHex($colors[1] ?? null),
+                'accent_color'    => $this->normalizeHex($colors[2] ?? null),
+            ]
+        );
+    }
+
+    private function normalizeHex(?string $hex): ?string
+    {
+        if ($hex === null || $hex === '') {
+            return null;
+        }
+
+        $hex = strtolower(trim($hex));
+        if (preg_match('/^#?([a-f0-9]{6})$/i', $hex, $m)) {
+            return '#' . $m[1];
+        }
+
+        return null;
+    }
+
+    // Samples all pixels, groups similar colors together, returns top 3 as hex
+    private function sampleColors(\GdImage $image): array
+    {
+        $width  = imagesx($image);
+        $height = imagesy($image);
+        $bucket = [];
+
+        for ($x = 0; $x < $width; $x++) {
+            for ($y = 0; $y < $height; $y++) {
+                $rgb = imagecolorat($image, $x, $y);
+
+                $r = ($rgb >> 16) & 0xFF;
+                $g = ($rgb >> 8)  & 0xFF;
+                $b =  $rgb        & 0xFF;
+
+                // Skip near-white and near-black (backgrounds, not brand colors)
+                if (($r > 240 && $g > 240 && $b > 240) || ($r < 15 && $g < 15 && $b < 15)) {
+                    continue;
+                }
+
+                // Round to nearest 30 to group similar shades together
+                $key = round($r / 30) . '_' . round($g / 30) . '_' . round($b / 30);
+                $bucket[$key] = ($bucket[$key] ?? 0) + 1;
+            }
+        }
+
+        arsort($bucket);
+
+        $colors = [];
+        foreach (array_keys(array_slice($bucket, 0, 3, true)) as $key) {
+            [$r, $g, $b] = array_map(fn($v) => (int) round($v * 30), explode('_', $key));
+            $colors[] = sprintf('#%02x%02x%02x', min($r, 255), min($g, 255), min($b, 255));
+        }
+
+        return $colors;
     }
 }

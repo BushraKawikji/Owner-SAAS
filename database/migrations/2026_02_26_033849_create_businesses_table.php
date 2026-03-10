@@ -34,15 +34,14 @@ return new class extends Migration {
             $table->string('primary_category_ar')->nullable();
             $table->string('secondary_category_en')->nullable();
             $table->string('secondary_category_ar')->nullable();
-            $table->json('attributes_en')->nullable();
-            $table->json('attributes_ar')->nullable();
+            $table->json('attributes')->nullable();
 
             // HungerStation
-            $table->string('hs_en_link')->nullable();
-            $table->string('hs_ar_link')->nullable();
+            $table->string('hs_link')->nullable();
+
+            $table->string('logo')->nullable();
 
             // Branding / AI-generated content
-            $table->string('logo')->nullable();
             $table->string('hero_img')->nullable();
             $table->string('authority_headline_en')->nullable();
             $table->string('authority_headline_ar')->nullable();

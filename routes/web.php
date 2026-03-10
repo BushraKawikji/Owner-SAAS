@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\BusinessSearchController;
+use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\ProfileController;
@@ -9,6 +9,44 @@ use App\Models\ContentSource;
 use App\Services\HungerStationSearchService;
 use App\Services\MenuScraperService;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/menu/scrape', [MenuController::class, 'scrape']);
+
+Route::get('/pipeline-test', fn () => view('pipeline-test'))->name('pipeline-test');
+
+Route::middleware('auth')->prefix('api/pipeline')->group(function () {
+    Route::post('/hs-search', function () {
+        $business = Business::where('user_id', auth()->id())
+            ->findOrFail(request('business_id'));
+
+        app(HungerStationSearchService::class)->findAndStoreHungerStationLinks($business);
+        $business->refresh();
+
+        return response()->json([
+            'hs_link' => $business->hs_link,
+            'message' => $business->hs_link ? 'HungerStation link found.' : 'No link found.',
+        ]);
+    });
+
+    Route::post('/scrape-menu', function () {
+        set_time_limit(600);
+
+        $business = Business::where('user_id', auth()->id())
+            ->findOrFail(request('business_id'));
+
+        $result = app(MenuScraperService::class)->scrapeUrl(
+            business: $business,
+            url: request('url'),
+            sourceType: request('source_type', 'hungerstation'),
+        );
+
+        return response()->json([
+            'success' => $result['persisted'],
+            'message' => $result['message'],
+            'data' => $result['content_source'],
+        ], $result['persisted'] ? 201 : 422);
+    });
+});
 
 Route::group([
     'prefix' => '{locale?}',
@@ -54,10 +92,6 @@ Route::group([
 
         Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.select');
         Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
-
-        Route::get('/business-search', [BusinessSearchController::class, 'show'])
-            ->middleware('onboarding')
-            ->name('business-search.show');
     });
 
     Route::middleware(['auth', 'onboarding'])->group(function () {
@@ -73,7 +107,7 @@ Route::group([
 
             return redirect()->route('hunger-station-test.show')
                 ->with('success', true)
-                ->with('message', 'Done. Check hs_en_link and hs_ar_link for business #' . $business->id);
+                ->with('message', 'Done. Check hs_link for business #' . $business->id);
         })->name('hunger-station-test.run');
 
         Route::post('/hunger-station-test/scrape-hs', function () {

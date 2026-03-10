@@ -74,7 +74,7 @@ class BusinessSetupService
             $this->hsSearchService->findAndStoreHungerStationLinks($business);
             $business->refresh();
 
-            return ! empty($business->hs_en_link) || ! empty($business->hs_ar_link);
+            return ! empty($business->hs_link);
         } catch (\Throwable $e) {
             Log::warning('BusinessSetup: HS link search failed', [
                 'business_id' => $business->id,
@@ -109,7 +109,7 @@ class BusinessSetupService
 
     private function tryHungerStationMenu(Business $business): bool
     {
-        if (empty($business->hs_en_link) && empty($business->hs_ar_link)) {
+        if (empty($business->hs_link)) {
             return false;
         }
 
@@ -134,7 +134,9 @@ class BusinessSetupService
         }
 
         try {
-            return $this->menuScraperService->extractOfficialWebsite($business);
+            $result = $this->menuScraperService->extractOfficialWebsite($business);
+
+            return $result['persisted'];
         } catch (\Throwable $e) {
             Log::warning('BusinessSetup: official website scrape failed', [
                 'business_id' => $business->id,

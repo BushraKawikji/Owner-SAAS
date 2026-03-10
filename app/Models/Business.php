@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Business extends Model
 {
@@ -32,10 +33,8 @@ class Business extends Model
         'primary_category_ar',
         'secondary_category_en',
         'secondary_category_ar',
-        'attributes_en',
-        'attributes_ar',
-        'hs_en_link',
-        'hs_ar_link',
+        'attributes',
+        'hs_link',
         'logo',
         'hero_img',
         'authority_headline_en',
@@ -48,8 +47,7 @@ class Business extends Model
     {
         return [
             'opening_hours' => 'array',
-            'attributes_en' => 'array',
-            'attributes_ar' => 'array',
+            'attributes' => 'array',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'average_rating' => 'decimal:2',
@@ -72,9 +70,9 @@ class Business extends Model
         return $this->hasMany(Review::class);
     }
 
-    public function brandColors(): HasMany
+    public function brandColor(): HasOne
     {
-        return $this->hasMany(BrandColor::class);
+        return $this->hasOne(BrandColor::class);
     }
 
     public function contentSources(): HasMany

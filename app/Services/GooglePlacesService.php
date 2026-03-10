@@ -4,17 +4,17 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\Pool;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class GooglePlacesService
 {
-    private const THROTTLE_MS = 50;
+    private const BASE_URL        = 'https://places.googleapis.com/v1';
+    private const MAX_SUGGESTIONS = 5;
+    private const THROTTLE_MS     = 150;
 
-    private const MAX_SUGGESTIONS = 8;
-
-    private const DETAILS_CACHE_SECONDS = 300;
-
+    private const FULL_FIELDS = 'displayName,formattedAddress,addressComponents,location,internationalPhoneNumber,websiteUri,rating,userRatingCount,regularOpeningHours,businessStatus,types,reviews,photos,dineIn,takeout,delivery,reservable,servesBreakfast,servesLunch,servesDinner,servesBeer,servesWine,servesVegetarianFood,accessibilityOptions,parkingOptions';
     private string $apiKey;
 
     public function __construct()
@@ -22,276 +22,177 @@ class GooglePlacesService
         $this->apiKey = (string) config('services.google.places_key');
     }
 
-    /**
-     * @return list<array{place_id: string}>
-     */
+    // -------------------------------------------------------------------------
+    // Public methods
+    // -------------------------------------------------------------------------
+
     public function autocomplete(string $query, string $userKey): array
     {
+        // Only call the API on every 2 letters, return last results for odd lengths
+        if (strlen($query) < 2 || strlen($query) % 2 !== 0) {
+            return Cache::get('places_ac_last:' . $userKey, []);
+        }
+
+        $cacheKey = 'places_ac:' . md5($query);
+
+        if (Cache::has($cacheKey)) {
+            return Cache::get($cacheKey);
+        }
+
         $this->enforceThrottle($userKey);
 
+        $results = Cache::remember($cacheKey, 60, fn() => $this->fetchAutocompleteResults($query, $this->detectLanguage($query)));
+
+        Cache::put('places_ac_last:' . $userKey, $results, 300);
+
+        return $results;
+    }
+
+    public function getFullDetails(string $placeId): array
+    {
+        $cached = Cache::get("place_full_details:{$placeId}");
+        if (is_array($cached) && (! empty($cached['name_en']) || ! empty($cached['name_ar']))) {
+            return $cached;
+        }
+
+        $result = $this->fetchFullDetailsBilingual($placeId);
+        $hasData = ! empty($result['name_en']) || ! empty($result['name_ar']);
+        if ($hasData) {
+            Cache::put("place_full_details:{$placeId}", $result, 300);
+        }
+
+        return $result;
+    }
+
+    // -------------------------------------------------------------------------
+    // Private methods
+    // -------------------------------------------------------------------------
+
+    private function fetchAutocompleteResults(string $query, string $language): array
+    {
         $response = Http::withHeaders([
-            'X-Goog-Api-Key' => $this->apiKey,
-        ])->post('https://places.googleapis.com/v1/places:autocomplete', [
-            'input' => $query,
-            'includedPrimaryTypes' => [
-                'restaurant',
-                'cafe',
-                'bakery',
-                'meal_takeaway',
-                'meal_delivery',
+            'X-Goog-Api-Key'   => $this->apiKey,
+            'X-Goog-FieldMask' => 'places.id,places.displayName,places.formattedAddress,places.rating,places.photos',
+        ])->post(self::BASE_URL . '/places:searchText', [
+            'textQuery'           => $query,
+            'includedType'        => 'restaurant',
+            'pageSize'            => self::MAX_SUGGESTIONS,
+            'languageCode'        => $language,
+            'locationRestriction' => [
+                'rectangle' => [
+                    'low'  => ['latitude' => 16.3, 'longitude' => 34.5],
+                    'high' => ['latitude' => 32.2, 'longitude' => 55.7],
+                ],
             ],
         ]);
 
         if ($response->failed()) {
-            throw new HttpException(502, $response->json('error.message') ?? 'Autocomplete request failed.');
+            throw new HttpException(502, $response->json('error.message') ?? 'No results found.');
         }
 
-        $suggestions = $response->json('suggestions') ?? [];
-
-        $placeIds = [];
-
-        foreach ($suggestions as $suggestion) {
-            $id = $suggestion['placePrediction']['placeId'] ?? null;
-
-            if ($id === null) {
-                continue;
-            }
-
-            $placeIds[] = ['place_id' => $id];
-
-            if (count($placeIds) >= self::MAX_SUGGESTIONS) {
-                break;
-            }
-        }
-
-        return $placeIds;
+        return array_map(fn($place) => [
+            'place_id' => $place['id'],
+            'name'     => $place['displayName']['text'] ?? null,
+            'address'  => $place['formattedAddress'] ?? null,
+            'rating'   => $place['rating'] ?? null,
+            'photo'    => $this->buildPhotoUrl($place['photos'][0]['name'] ?? null),
+        ], $response->json('places') ?? []);
     }
 
-    /**
-     * Lightweight details for dropdown preview (bilingual).
-     *
-     * @return array{place_id: string, name_en: ?string, name_ar: ?string, address_en: ?string, address_ar: ?string, rating: ?float, business_status: ?string, categories_en: array, categories_ar: array, photo: ?string}
-     */
-    public function getDetails(string $placeId): array
-    {
-        return Cache::remember(
-            "place_details:{$placeId}",
-            self::DETAILS_CACHE_SECONDS,
-            fn () => $this->fetchDetailsBilingual($placeId)
-        );
-    }
-
-    /**
-     * Comprehensive details for storing a business (bilingual: _en and _ar for all text fields).
-     *
-     * @return array<string, mixed>
-     */
-    public function getFullDetails(string $placeId): array
-    {
-        return Cache::remember(
-            "place_full_details:{$placeId}",
-            self::DETAILS_CACHE_SECONDS,
-            fn () => $this->fetchFullDetailsBilingual($placeId)
-        );
-    }
-
-    /**
-     * @return array{place_id: string, name_en: ?string, name_ar: ?string, address_en: ?string, address_ar: ?string, rating: ?float, business_status: ?string, categories_en: array, categories_ar: array, photo: ?string}
-     */
-    private function fetchDetailsBilingual(string $placeId): array
-    {
-        $en = $this->fetchDetailsWithLanguage($placeId, 'en');
-        $ar = $this->fetchDetailsWithLanguage($placeId, 'ar');
-
-        return [
-            'place_id' => $placeId,
-            'name_en' => $en['name'] ?? null,
-            'name_ar' => $ar['name'] ?? null,
-            'name' => $en['name'] ?? $ar['name'] ?? null,
-            'address_en' => $en['address'] ?? null,
-            'address_ar' => $ar['address'] ?? null,
-            'address' => $en['address'] ?? $ar['address'] ?? null,
-            'rating' => $en['rating'] ?? $ar['rating'] ?? null,
-            'business_status' => $en['business_status'] ?? $ar['business_status'] ?? null,
-            'categories_en' => $en['categories'] ?? [],
-            'categories_ar' => $ar['categories'] ?? [],
-            'categories' => $en['categories'] ?? [],
-            'photo' => $en['photo'] ?? $ar['photo'] ?? null,
-        ];
-    }
-
-    /**
-     * @return array{name: ?string, address: ?string, rating: ?float, business_status: ?string, categories: array, photo: ?string}
-     */
-    private function fetchDetailsWithLanguage(string $placeId, string $languageCode): array
-    {
-        $response = Http::withHeaders([
-            'X-Goog-Api-Key' => $this->apiKey,
-            'X-Goog-FieldMask' => 'displayName,formattedAddress,rating,businessStatus,types,photos',
-        ])->get("https://places.googleapis.com/v1/places/{$placeId}", [
-            'languageCode' => $languageCode,
-        ]);
-
-        if ($response->failed()) {
-            return [
-                'name' => null,
-                'address' => null,
-                'rating' => null,
-                'business_status' => null,
-                'categories' => [],
-                'photo' => null,
-            ];
-        }
-
-        $data = $response->json();
-
-        return [
-            'name' => $data['displayName']['text'] ?? null,
-            'address' => $data['formattedAddress'] ?? null,
-            'rating' => $data['rating'] ?? null,
-            'business_status' => $data['businessStatus'] ?? null,
-            'categories' => $data['types'] ?? [],
-            'photo' => $this->resolvePhotoUrl($data['photos'] ?? [], $placeId),
-        ];
-    }
-
-    /**
-     * Fetches full details in both languages and merges into _en / _ar keys.
-     *
-     * @return array<string, mixed>
-     */
     private function fetchFullDetailsBilingual(string $placeId): array
     {
-        $en = $this->fetchFullDetailsWithLanguage($placeId, 'en');
-        $ar = $this->fetchFullDetailsWithLanguage($placeId, 'ar');
+        $responses = Http::pool(function (Pool $pool) use ($placeId) {
+            $pool->as('en')->withHeaders(['X-Goog-Api-Key' => $this->apiKey, 'X-Goog-FieldMask' => self::FULL_FIELDS])
+                ->get(self::BASE_URL . "/places/{$placeId}", ['languageCode' => 'en']);
 
-        $addressComponentsEn = $en['address_components'] ?? [];
-        $addressComponentsAr = $ar['address_components'] ?? [];
+            $pool->as('ar')->withHeaders(['X-Goog-Api-Key' => $this->apiKey, 'X-Goog-FieldMask' => self::FULL_FIELDS])
+                ->get(self::BASE_URL . "/places/{$placeId}", ['languageCode' => 'ar']);
+        });
 
-        $reviewsEn = $en['reviews'] ?? [];
-        $reviewsAr = $ar['reviews'] ?? [];
-        $reviews = $this->mergeReviewsBilingual($reviewsEn, $reviewsAr);
+        $en = $responses['en']->successful() ? $responses['en']->json() : [];
+        $ar = $responses['ar']->successful() ? $responses['ar']->json() : [];
 
-        $categoriesEn = $en['categories'] ?? [];
-        $categoriesAr = $ar['categories'] ?? [];
+        if (empty($en) && empty($ar)) {
+            $msg = $responses['en']->failed()
+                ? ($responses['en']->json('error.message') ?? $responses['en']->body())
+                : 'Empty response';
+            throw new HttpException(502, 'Could not fetch place details from Google: ' . (is_string($msg) ? $msg : 'Unknown error'));
+        }
+
+        $addressEn = $en['addressComponents'] ?? [];
+        $addressAr = $ar['addressComponents'] ?? [];
 
         return [
-            'place_id' => $placeId,
-            'name_en' => $en['name'] ?? null,
-            'name_ar' => $ar['name'] ?? null,
-            'country_en' => $this->extractAddressComponent($addressComponentsEn, 'country'),
-            'country_ar' => $this->extractAddressComponent($addressComponentsAr, 'country'),
-            'city_en' => $this->extractAddressComponent($addressComponentsEn, 'locality')
-                ?? $this->extractAddressComponent($addressComponentsEn, 'administrative_area_level_1'),
-            'city_ar' => $this->extractAddressComponent($addressComponentsAr, 'locality')
-                ?? $this->extractAddressComponent($addressComponentsAr, 'administrative_area_level_1'),
-            'address_en' => $en['formatted_address'] ?? null,
-            'address_ar' => $ar['formatted_address'] ?? null,
-            'latitude' => $en['latitude'] ?? $ar['latitude'] ?? null,
-            'longitude' => $en['longitude'] ?? $ar['longitude'] ?? null,
-            'phone_number' => $en['phone_number'] ?? $ar['phone_number'] ?? null,
-            'website_url' => $en['website_url'] ?? $ar['website_url'] ?? null,
-            'average_rating' => $en['average_rating'] ?? $ar['average_rating'] ?? null,
-            'total_ratings' => $en['total_ratings'] ?? $ar['total_ratings'] ?? null,
-            'opening_hours' => $en['opening_hours'] ?? $ar['opening_hours'] ?? null,
-            'operational_status' => $en['operational_status'] ?? $ar['operational_status'] ?? null,
-            'primary_category_en' => $categoriesEn[0] ?? null,
-            'primary_category_ar' => $categoriesAr[0] ?? null,
-            'secondary_category_en' => $categoriesEn[1] ?? null,
-            'secondary_category_ar' => $categoriesAr[1] ?? null,
-            'attributes_en' => $en['attributes'] ?? null,
-            'attributes_ar' => $ar['attributes'] ?? null,
-            'reviews' => $reviews,
-            'photo' => $en['photo'] ?? $ar['photo'] ?? null,
+            'place_id'              => $placeId,
+            'name_en'               => $en['displayName']['text'] ?? null,
+            'name_ar'               => $ar['displayName']['text'] ?? null,
+            'country_en'            => $this->extractAddressComponent($addressEn, 'country'),
+            'country_ar'            => $this->extractAddressComponent($addressAr, 'country'),
+            'city_en'               => $this->extractAddressComponent($addressEn, 'locality') ?? $this->extractAddressComponent($addressEn, 'administrative_area_level_1'),
+            'city_ar'               => $this->extractAddressComponent($addressAr, 'locality') ?? $this->extractAddressComponent($addressAr, 'administrative_area_level_1'),
+            'address_en'            => $en['formattedAddress'] ?? null,
+            'address_ar'            => $ar['formattedAddress'] ?? null,
+            'latitude'              => $en['location']['latitude'] ?? $ar['location']['latitude'] ?? null,
+            'longitude'             => $en['location']['longitude'] ?? $ar['location']['longitude'] ?? null,
+            'phone_number'          => $en['internationalPhoneNumber'] ?? $ar['internationalPhoneNumber'] ?? null,
+            'website_url'           => $en['websiteUri'] ?? $ar['websiteUri'] ?? null,
+            'average_rating'        => $en['rating'] ?? $ar['rating'] ?? null,
+            'total_ratings'         => $en['userRatingCount'] ?? $ar['userRatingCount'] ?? null,
+            'opening_hours'         => $en['regularOpeningHours']['weekdayDescriptions'] ?? $ar['regularOpeningHours']['weekdayDescriptions'] ?? null,
+            'operational_status'    => $en['businessStatus'] ?? $ar['businessStatus'] ?? null,
+            'primary_category_en'   => $en['types'][0] ?? null,
+            'primary_category_ar'   => $ar['types'][0] ?? null,
+            'secondary_category_en' => $en['types'][1] ?? null,
+            'secondary_category_ar' => $ar['types'][1] ?? null,
+            'reviews'               => $this->mergeReviewsBilingual($en['reviews'] ?? [], $ar['reviews'] ?? []),
+            'photo'                 => $this->buildPhotoUrl($en['photos'][0]['name'] ?? $ar['photos'][0]['name'] ?? null),
+            'attributes' => [
+                'dine_in'                     => $en['dineIn'] ?? null,
+                'takeout'                     => $en['takeout'] ?? null,
+                'delivery'                    => $en['delivery'] ?? null,
+                'reservable'                  => $en['reservable'] ?? null,
+                'serves_breakfast'            => $en['servesBreakfast'] ?? null,
+                'serves_lunch'                => $en['servesLunch'] ?? null,
+                'serves_dinner'               => $en['servesDinner'] ?? null,
+                'serves_beer'                 => $en['servesBeer'] ?? null,
+                'serves_wine'                 => $en['servesWine'] ?? null,
+                'serves_vegetarian_food'      => $en['servesVegetarianFood'] ?? null,
+                'wheelchair_accessible'       => $en['accessibilityOptions']['wheelchairAccessibleEntrance'] ?? null,
+                'parking_options'             => $en['parkingOptions'] ?? null,
+            ],
         ];
     }
 
-    /**
-     * @return array<int, array{author_name: ?string, review_text: ?string, rating: ?int}>
-     */
+    // Builds a direct photo URL — no extra HTTP request needed
+    private function buildPhotoUrl(?string $photoName): ?string
+    {
+        if (!$photoName) {
+            return null;
+        }
+
+        return self::BASE_URL . "/{$photoName}/media?" . http_build_query([
+            'maxWidthPx' => 400,
+            'key'        => $this->apiKey,
+        ]);
+    }
+
     private function mergeReviewsBilingual(array $reviewsEn, array $reviewsAr): array
     {
         $merged = [];
-        $maxCount = max(count($reviewsEn), count($reviewsAr));
 
-        for ($i = 0; $i < $maxCount; $i++) {
+        foreach ($reviewsEn as $i => $review) {
+            $authorAttribution = $review['authorAttribution'] ?? [];
             $merged[] = [
-                'author_name' => $reviewsEn[$i]['author_name'] ?? $reviewsAr[$i]['author_name'] ?? null,
-                'review_text' => $reviewsEn[$i]['text'] ?? $reviewsAr[$i]['text'] ?? null,
-                'rating' => $reviewsEn[$i]['rating'] ?? $reviewsAr[$i]['rating'] ?? null,
+                'author_name'       => $authorAttribution['displayName'] ?? null,
+                'author_photo_uri'  => $authorAttribution['photoUri'] ?? null,
+                'review_text_en'    => $review['text']['text'] ?? null,
+                'review_text_ar'    => $reviewsAr[$i]['text']['text'] ?? null,
+                'rating'            => isset($review['rating']) ? (int) $review['rating'] : null,
+                'time'              => $review['publishTime'] ?? null,
             ];
         }
 
         return $merged;
-    }
-
-    /**
-     * @return array{name: ?string, formatted_address: ?string, address_components: array, latitude: ?float, longitude: ?float, phone_number: ?string, website_url: ?string, average_rating: ?float, total_ratings: ?int, opening_hours: ?array, operational_status: ?string, categories: array, reviews: array, attributes: ?array, photo: ?string}
-     */
-    private function fetchFullDetailsWithLanguage(string $placeId, string $languageCode): array
-    {
-        $fieldMask = implode(',', [
-            'displayName',
-            'formattedAddress',
-            'addressComponents',
-            'location',
-            'internationalPhoneNumber',
-            'websiteUri',
-            'rating',
-            'userRatingCount',
-            'regularOpeningHours',
-            'businessStatus',
-            'types',
-            'reviews',
-            'photos',
-        ]);
-
-        $response = Http::withHeaders([
-            'X-Goog-Api-Key' => $this->apiKey,
-            'X-Goog-FieldMask' => $fieldMask,
-        ])->get("https://places.googleapis.com/v1/places/{$placeId}", [
-            'languageCode' => $languageCode,
-        ]);
-
-        if ($response->failed()) {
-            return [
-                'name' => null,
-                'formatted_address' => null,
-                'address_components' => [],
-                'latitude' => null,
-                'longitude' => null,
-                'phone_number' => null,
-                'website_url' => null,
-                'average_rating' => null,
-                'total_ratings' => null,
-                'opening_hours' => null,
-                'operational_status' => null,
-                'categories' => [],
-                'reviews' => [],
-                'attributes' => null,
-                'photo' => null,
-            ];
-        }
-
-        $data = $response->json();
-
-        return [
-            'name' => $data['displayName']['text'] ?? null,
-            'formatted_address' => $data['formattedAddress'] ?? null,
-            'address_components' => $data['addressComponents'] ?? [],
-            'latitude' => $data['location']['latitude'] ?? null,
-            'longitude' => $data['location']['longitude'] ?? null,
-            'phone_number' => $data['internationalPhoneNumber'] ?? null,
-            'website_url' => $data['websiteUri'] ?? null,
-            'average_rating' => $data['rating'] ?? null,
-            'total_ratings' => $data['userRatingCount'] ?? null,
-            'opening_hours' => $data['regularOpeningHours']['weekdayDescriptions'] ?? null,
-            'operational_status' => $data['businessStatus'] ?? null,
-            'categories' => $data['types'] ?? [],
-            'reviews' => $this->parseReviews($data['reviews'] ?? []),
-            'attributes' => null,
-            'photo' => $this->resolvePhotoUrl($data['photos'] ?? [], $placeId),
-        ];
     }
 
     private function extractAddressComponent(array $components, string $type): ?string
@@ -305,35 +206,10 @@ class GooglePlacesService
         return null;
     }
 
-    /**
-     * @return list<array{author_name: ?string, rating: ?int, text: ?string, time: ?string}>
-     */
-    private function parseReviews(array $reviews): array
+    // Detects if the query is Arabic or English based on unicode character range
+    private function detectLanguage(string $query): string
     {
-        return array_map(fn (array $review) => [
-            'author_name' => $review['authorAttribution']['displayName'] ?? null,
-            'rating' => isset($review['rating']) ? (int) $review['rating'] : null,
-            'text' => $review['text']['text'] ?? null,
-            'time' => $review['publishTime'] ?? null,
-        ], $reviews);
-    }
-
-    private function resolvePhotoUrl(array $photos, string $placeId = ''): ?string
-    {
-        if (empty($photos)) {
-            return null;
-        }
-
-        $photoName = $photos[0]['name'];
-
-        $response = Http::withHeaders([
-            'X-Goog-Api-Key' => $this->apiKey,
-        ])->get("https://places.googleapis.com/v1/{$photoName}/media", [
-            'maxWidthPx' => 400,
-            'skipHttpRedirect' => 'true',
-        ]);
-
-        return $response->ok() ? $response->json('photoUri') : null;
+        return preg_match('/[\x{0600}-\x{06FF}]/u', $query) ? 'ar' : 'en';
     }
 
     private function enforceThrottle(string $userKey): void
