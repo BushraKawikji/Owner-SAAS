@@ -46,7 +46,7 @@
 
     @include('template.partials.font-preload')
 
-    @vite(['resources/css/app.scss', 'resources/js/app.js'])
+    @include('template.partials.vite-assets')
 </head>
 
 <body>
