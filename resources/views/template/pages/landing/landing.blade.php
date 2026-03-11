@@ -24,7 +24,8 @@
     } elseif (($business ?? null) && $business->hero_img) {
         $heroPreloadUrl = $business->hero_img;
     } else {
-        $heroPreloadUrl = asset('images/hero.jpg');
+        $heroPreloadUrl = file_exists(public_path('images/hero.webp')) ? asset('images/hero.webp') : asset('images/hero.jpg');
+        $heroPreloadType = file_exists(public_path('images/hero.webp')) ? 'image/webp' : null;
     }
 @endphp
 

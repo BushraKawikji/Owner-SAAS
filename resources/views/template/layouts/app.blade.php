@@ -9,6 +9,7 @@
     <title>{{ config('app.name', 'Restaurant') }}</title>
     <meta name="description" content="{{ $metaDescription ?? __('messages.meta_description', ['name' => config('app.name', 'Restaurant')]) }}">
 
+    {{-- LCP: preload hero image first so it is discovered before other resources --}}
     @hasSection('hero_preload')
         @yield('hero_preload')
     @endif

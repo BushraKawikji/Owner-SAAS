@@ -59,7 +59,7 @@
 
         <div class="offcanvas-header border-bottom">
             <a class="navbar-brand p-0" href="{{ locale_url('/') }}">
-                <img src="{{ $logoSrc }}" alt="{{ config('app.name', 'Restaurant') }}" class="header-logo">
+                <img src="{{ $logoSrc }}" alt="{{ config('app.name', 'Restaurant') }}" class="header-logo" width="150" height="50">
             </a>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ __('messages.close') }}"></button>
         </div>

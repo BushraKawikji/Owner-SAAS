@@ -22,7 +22,7 @@
             }
         }
     }
-    $heroImg = $heroImg ?? asset('images/hero.jpg');
+    $heroImg = $heroImg ?? (file_exists(public_path('images/hero.webp')) ? asset('images/hero.webp') : asset('images/hero.jpg'));
 
     $headline = ($business ?? null)
         ? ($locale === 'ar'
@@ -55,6 +55,7 @@
             width="1792"
             height="1024"
             fetchpriority="high"
+            loading="eager"
             decoding="async"
         >
     </picture>

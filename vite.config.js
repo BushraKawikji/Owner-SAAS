@@ -16,10 +16,22 @@ export default defineConfig({
         },
     },
     build: {
+        target: 'es2020',
+        minify: 'esbuild',
+        cssMinify: true,
         rollupOptions: {
             output: {
-                manualChunks: undefined,
+                manualChunks(id) {
+                    if (id.includes('node_modules/bootstrap')) {
+                        return 'bootstrap';
+                    }
+                    if (id.includes('node_modules')) {
+                        return 'vendor';
+                    }
+                },
             },
         },
+        sourcemap: false,
+        reportCompressedSize: true,
     },
 });
