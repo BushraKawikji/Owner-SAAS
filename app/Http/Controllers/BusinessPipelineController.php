@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Business;
+use App\Services\AiContentGenerationService;
 use App\Services\BrandGenerationService;
 use App\Services\GooglePlacesPersistenceService;
 use App\Services\GooglePlacesService;
@@ -22,6 +23,7 @@ class BusinessPipelineController extends Controller
         private readonly HungerStationSearchService $hsSearchService,
         private readonly MenuScraperService $menuScraperService,
         private readonly BrandGenerationService $brandService,
+        private readonly AiContentGenerationService $aiContentService,
     ) {}
 
     /**
@@ -64,7 +66,7 @@ class BusinessPipelineController extends Controller
     }
 
     /**
-     * Step 2: Find HungerStation link, scrape menu, download & compress all images.
+     * Step 2: Find HungerStation link → scrape menu, OR fall back to AI generation pipeline.
      */
     public function scrapeMenu(Request $request): JsonResponse
     {
@@ -80,43 +82,75 @@ class BusinessPipelineController extends Controller
         $this->hsSearchService->findAndStoreHungerStationLinks($business);
         $business->refresh();
 
-        $menuResult = [
-            'hs_link' => $business->hs_link,
-            'scraped' => false,
-            'menu_source' => 'none',
-            'message' => 'No HungerStation link found.',
-        ];
-
-        if (!empty($business->hs_link)) {
-            try {
-                $result = $this->menuScraperService->scrapeHungerStationEnAndAr($business);
-                $menuResult['scraped'] = $result['persisted'];
-                $menuResult['message'] = $result['message'];
-                $menuResult['menu_source'] = $result['persisted'] ? 'hungerstation' : 'none';
-            } catch (\Throwable $e) {
-                $menuResult['message'] = 'Scraping failed: ' . $e->getMessage();
-            }
-        }
-
-        if (!$menuResult['scraped'] && !empty($business->website_url)) {
-            try {
-                $result = $this->menuScraperService->extractOfficialWebsite($business);
-                $menuResult['scraped'] = $result['persisted'];
-                $menuResult['message'] = $result['message'];
-                $menuResult['menu_source'] = $result['persisted'] ? 'website' : 'none';
-            } catch (\Throwable) {
-                // Website scrape is optional fallback
-            }
+        if (filled($business->hs_link)) {
+            return response()->json([
+                'success' => true,
+                'menu' => $this->scrapeFromHungerStation($business),
+            ]);
         }
 
         return response()->json([
             'success' => true,
-            'menu' => $menuResult,
+            'menu' => $this->runAiPipeline($business),
         ]);
     }
 
     /**
+     * @return array{hs_link: string|null, scraped: bool, menu_source: string, message: string}
+     */
+    private function scrapeFromHungerStation(Business $business): array
+    {
+        $menuResult = [
+            'hs_link' => $business->hs_link,
+            'scraped' => false,
+            'menu_source' => 'none',
+            'message' => 'Scraping in progress.',
+        ];
+
+        try {
+            $result = $this->menuScraperService->scrapeHungerStationEnAndAr($business);
+            $menuResult['scraped'] = $result['persisted'];
+            $menuResult['message'] = $result['message'];
+            $menuResult['menu_source'] = $result['persisted'] ? 'hungerstation' : 'none';
+        } catch (\Throwable $e) {
+            $menuResult['message'] = 'Scraping failed: ' . $e->getMessage();
+        }
+
+        return $menuResult;
+    }
+
+    /**
+     * No HS link found — run the full AI content generation pipeline:
+     * determine type → (reuse menu OR generate logo + brand + menu).
+     *
+     * @return array{hs_link: null, scraped: bool, menu_source: string, message: string}
+     */
+    private function runAiPipeline(Business $business): array
+    {
+        try {
+            $generated = $this->aiContentService->generateContent($business);
+
+            return [
+                'hs_link' => null,
+                'scraped' => $generated,
+                'menu_source' => $generated ? 'ai_generated' : 'none',
+                'message' => $generated
+                    ? 'AI-generated menu and brand assets created successfully.'
+                    : 'AI generation pipeline did not produce results.',
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'hs_link' => null,
+                'scraped' => false,
+                'menu_source' => 'none',
+                'message' => 'AI generation failed: ' . $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
      * Step 3: Generate brand identity (authority + emotional in AR/EN, hero image, color palette).
+     * Skips generation if the AI pipeline in Step 2 already produced brand assets.
      */
     public function generateBrand(Request $request): JsonResponse
     {
@@ -129,9 +163,15 @@ class BusinessPipelineController extends Controller
         $business = Business::where('user_id', $request->user()->id)
             ->findOrFail($request->input('business_id'));
 
-        $this->brandService->generate($business);
+        $alreadyGenerated = filled($business->authority_headline_en)
+            && filled($business->hero_img)
+            && $business->brandColor()->exists();
 
-        $business->refresh();
+        if (!$alreadyGenerated) {
+            $this->brandService->generate($business);
+            $business->refresh();
+        }
+
         $business->load('brandColor');
 
         return response()->json([

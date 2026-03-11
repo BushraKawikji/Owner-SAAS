@@ -1,6 +1,10 @@
 @php
     $reviews = ($business ?? false)
-        ? $business->reviews->sortByDesc('rating')->take(3)->values()
+        ? $business->reviews
+            ->where('language', app()->getLocale())
+            ->sortByDesc('rating')
+            ->take(3)
+            ->values()
         : collect();
 @endphp
 

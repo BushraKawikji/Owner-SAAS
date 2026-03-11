@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\BusinessAttributesCast;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -47,7 +48,7 @@ class Business extends Model
     {
         return [
             'opening_hours' => 'array',
-            'attributes' => 'array',
+            'attributes' => BusinessAttributesCast::class,
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'average_rating' => 'decimal:2',

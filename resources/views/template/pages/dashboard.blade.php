@@ -12,7 +12,7 @@
     @if (app()->getLocale() === 'ar')
         <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     @else
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     @endif
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -46,8 +46,8 @@
 
 <body class="bg-light">
     {{-- Top nav --}}
-    <nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm">
-        <div class="container">
+<nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm">
+    <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url('/') }}">
                 @if($logoSrc)
                     <img src="{{ $logoSrc }}" alt="{{ $bizName }}" style="height: 36px; width: auto; border-radius: 6px;">
@@ -55,20 +55,20 @@
                 <span>{{ $bizName ?? config('app.name', 'Restaurant') }}</span>
             </a>
 
-            <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
                 <a href="{{ route('home', ['locale' => $locale]) }}" class="btn btn-outline-dark btn-sm fw-semibold" style="border-radius: 8px;">
                     <i class="bi bi-eye me-1"></i> {{ __('messages.view_site') ?? 'View Site' }}
                 </a>
                 <span class="text-muted d-none d-sm-inline" style="font-size: 0.85rem;">{{ Auth::user()->name }}</span>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
                     <button type="submit" class="btn btn-outline-secondary btn-sm fw-semibold" style="border-radius: 8px;">
-                        <i class="bi bi-box-arrow-right me-1"></i> {{ __('messages.log_out') }}
-                    </button>
-                </form>
-            </div>
+                    <i class="bi bi-box-arrow-right me-1"></i> {{ __('messages.log_out') }}
+                </button>
+            </form>
         </div>
-    </nav>
+    </div>
+</nav>
 
     <div class="container py-4">
         @if(!$biz)
@@ -345,11 +345,18 @@
             @endif
 
             {{-- Reviews preview --}}
-            @if($biz->reviews->isNotEmpty())
+            @php
+                $dashReviews = $biz->reviews
+                    ->where('language', $locale)
+                    ->sortByDesc('rating')
+                    ->take(3)
+                    ->values();
+            @endphp
+            @if($dashReviews->isNotEmpty())
                 <div class="bg-white rounded-4 shadow-sm p-4 mb-4">
                     <h4 class="fw-bold mb-3" style="font-size: 1.1rem;"><i class="bi bi-chat-quote me-2"></i>Top Reviews</h4>
                     <div class="row g-3">
-                        @foreach($biz->reviews->sortByDesc('rating')->take(3) as $review)
+                        @foreach($dashReviews as $review)
                             <div class="col-12 col-md-4">
                                 <div class="border rounded-3 p-3 h-100 d-flex flex-column gap-2">
                                     <div style="letter-spacing: 2px; color: #f5a623;">
@@ -371,7 +378,7 @@
                             </div>
                         @endforeach
                     </div>
-                </div>
+        </div>
             @endif
         @endif
     </div>

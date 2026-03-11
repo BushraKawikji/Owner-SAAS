@@ -18,6 +18,7 @@ class MenuScraperService
 
     public function __construct(
         private readonly MenuPersistenceService $persistenceService,
+        private readonly MenuDataCompletionService $completionService,
     ) {
         $this->baseUrl = config('services.menu_scraper.url');
     }
@@ -87,10 +88,20 @@ class MenuScraperService
 
         $contentSource = $this->persistenceService->persist($business, $scraperResponse, $sourceType);
 
+        try {
+            $this->completionService->complete($contentSource);
+        } catch (\Throwable $e) {
+            Log::warning('MenuDataCompletion: completion failed after scrape', [
+                'business_id' => $business->id,
+                'content_source_id' => $contentSource->id,
+                'message' => $e->getMessage(),
+            ]);
+        }
+
         return [
             'persisted' => true,
             'message' => "Scraped and stored {$categoryCount} categories with {$itemCount} items.",
-            'content_source' => $contentSource,
+            'content_source' => $contentSource->load(['menuCategories.items']),
         ];
     }
 

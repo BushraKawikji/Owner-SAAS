@@ -10,22 +10,14 @@ use Illuminate\Support\Str;
 class ImageDownloadService
 {
     private const TIMEOUT_SECONDS = 30;
-    private const WEBP_QUALITY = 82;
+    private const WEBP_QUALITY = 80;
     private const MAX_DIMENSION = 800;
+    private const HERO_MAX_DIMENSION = 1792;
     private const LOGO_MAX_DIMENSION = 512;
-    private const REVIEWER_AVATAR_MAX_DIMENSION = 64;
-    private const REVIEWER_AVATAR_QUALITY = 60;
 
-    public function downloadReviewerAvatar(string $url, int $businessId, int $reviewIndex): ?string
+    public function downloadAndCompressHeroImage(string $url, int $businessId): ?string
     {
-        $pathWithoutExtension = "businesses/{$businessId}/reviewers/{$reviewIndex}_" . Str::random(8);
-
-        return $this->processWithQuality(
-            $url,
-            $pathWithoutExtension,
-            self::REVIEWER_AVATAR_MAX_DIMENSION,
-            self::REVIEWER_AVATAR_QUALITY
-        );
+        return $this->process($url, "businesses/{$businessId}/hero", self::HERO_MAX_DIMENSION);
     }
 
     public function downloadAndCompressLogo(string $url, int $businessId): ?string

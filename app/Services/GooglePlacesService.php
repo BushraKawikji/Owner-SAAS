@@ -52,6 +52,8 @@ class GooglePlacesService
     {
         $cached = Cache::get("place_full_details:{$placeId}");
         if (is_array($cached) && (! empty($cached['name_en']) || ! empty($cached['name_ar']))) {
+            $cached['attributes'] = $this->normalizeAttributesToKeys($cached['attributes'] ?? []);
+
             return $cached;
         }
 
@@ -140,13 +142,13 @@ class GooglePlacesService
             'total_ratings'         => $en['userRatingCount'] ?? $ar['userRatingCount'] ?? null,
             'opening_hours'         => $en['regularOpeningHours']['weekdayDescriptions'] ?? $ar['regularOpeningHours']['weekdayDescriptions'] ?? null,
             'operational_status'    => $en['businessStatus'] ?? $ar['businessStatus'] ?? null,
-            'primary_category_en'   => $en['types'][0] ?? null,
-            'primary_category_ar'   => $ar['types'][0] ?? null,
-            'secondary_category_en' => $en['types'][1] ?? null,
-            'secondary_category_ar' => $ar['types'][1] ?? null,
+            'primary_category_en'   => $this->firstType($en['types'] ?? []),
+            'primary_category_ar'   => $this->firstType($ar['types'] ?? []),
+            'secondary_category_en' => $this->remainingTypesAsString($en['types'] ?? []),
+            'secondary_category_ar' => $this->remainingTypesAsString($ar['types'] ?? []),
             'reviews'               => $this->mergeReviewsBilingual($en['reviews'] ?? [], $ar['reviews'] ?? []),
             'photo'                 => $this->buildPhotoUrl($en['photos'][0]['name'] ?? $ar['photos'][0]['name'] ?? null),
-            'attributes' => [
+            'attributes' => $this->attributesAsTrueKeys([
                 'dine_in'                     => $en['dineIn'] ?? null,
                 'takeout'                     => $en['takeout'] ?? null,
                 'delivery'                    => $en['delivery'] ?? null,
@@ -159,8 +161,59 @@ class GooglePlacesService
                 'serves_vegetarian_food'      => $en['servesVegetarianFood'] ?? null,
                 'wheelchair_accessible'       => $en['accessibilityOptions']['wheelchairAccessibleEntrance'] ?? null,
                 'parking_options'             => $en['parkingOptions'] ?? null,
-            ],
+            ]),
         ];
+    }
+
+    /**
+     * Returns attributes in canonical form: list of attribute names (strings).
+     * Accepts either old format (associative key => bool) or already-normalized list of strings.
+     *
+     * @param mixed $attributes Raw from API/cache or already array of strings
+     * @return array<int, string>
+     */
+    public function normalizeAttributesToKeys(mixed $attributes): array
+    {
+        if (! is_array($attributes)) {
+            return [];
+        }
+        $firstKey = array_key_first($attributes);
+        if ($firstKey === null) {
+            return [];
+        }
+        if (is_int($firstKey) && array_filter($attributes, 'is_string') === $attributes) {
+            return array_values($attributes);
+        }
+
+        return $this->attributesAsTrueKeys($attributes);
+    }
+
+    /**
+     * Converts attributes map to a list of attribute names where value is true.
+     * Nested objects (e.g. parking_options) are flattened: their true keys are added as-is (e.g. freeParkingLot).
+     *
+     * @param array<string, mixed> $attributes
+     * @return array<int, string>
+     */
+    private function attributesAsTrueKeys(array $attributes): array
+    {
+        $keys = [];
+
+        foreach ($attributes as $key => $value) {
+            if ($value === true) {
+                $keys[] = $key;
+                continue;
+            }
+            if (is_array($value)) {
+                foreach ($value as $subKey => $subValue) {
+                    if ($subValue === true && is_string($subKey)) {
+                        $keys[] = $subKey;
+                    }
+                }
+            }
+        }
+
+        return array_values($keys);
     }
 
     // Builds a direct photo URL — no extra HTTP request needed
@@ -204,6 +257,37 @@ class GooglePlacesService
         }
 
         return null;
+    }
+
+    /**
+     * Returns the first place type (e.g. restaurant, food) or null.
+     *
+     * @param array<int, string> $types
+     */
+    private function firstType(array $types): ?string
+    {
+        $first = reset($types);
+
+        return $first !== false && is_string($first) ? trim($first) : null;
+    }
+
+    /**
+     * Returns all types after the first, joined by comma (e.g. "food, point_of_interest, establishment").
+     *
+     * @param array<int, string> $types
+     */
+    private function remainingTypesAsString(array $types): ?string
+    {
+        $remaining = array_slice(array_values($types), 1);
+        $filtered = array_filter(array_map(fn ($t) => is_string($t) ? trim($t) : null, $remaining));
+
+        if (empty($filtered)) {
+            return null;
+        }
+
+        $joined = implode(', ', $filtered);
+
+        return $joined !== '' ? $joined : null;
     }
 
     // Detects if the query is Arabic or English based on unicode character range

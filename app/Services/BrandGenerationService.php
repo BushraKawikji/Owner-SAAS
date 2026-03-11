@@ -13,13 +13,13 @@ class BrandGenerationService
     private const OPENAI_IMAGE_URL = 'https://api.openai.com/v1/images/generations';
     private const CHAT_TIMEOUT     = 55;
     private const IMAGE_TIMEOUT    = 60;
-    private const FETCH_TIMEOUT    = 20;
 
     private string $apiKey;
     private string $model;
 
-    public function __construct()
-    {
+    public function __construct(
+        private readonly ImageDownloadService $imageDownloadService,
+    ) {
         $this->apiKey = (string) config('services.openai.api_key');
         $this->model  = (string) config('services.openai.responses_model', 'gpt-4o');
     }
@@ -102,48 +102,43 @@ class BrandGenerationService
         ]);
     }
 
+    /**
+     * Generates a unique hero image for this specific business via DALL-E 3.
+     * The image is downloaded, compressed to WebP at 80%, and stored per-business.
+     */
     public function generateHeroImage(Business $business): void
- {
+    {
         $foodTypes = implode(', ', array_filter([
             $business->primary_category_en,
             $business->secondary_category_en,
         ]));
 
+        $businessName = $business->name_en ?? $business->name_ar ?? 'Restaurant';
+
         $prompt = sprintf(
-            'Ultra realistic editorial food photography hero image for a restaurant website.
-    
-    Restaurant name: "%s".
-    Food type: %s.
-    
-    Create a photorealistic top-down flat lay composition of beautifully plated dishes that represent the cuisine.
-    Arrange plates, bowls, and ingredients mainly around the edges of the frame, leaving a large clean negative space in the center for website hero content.
-    
-    Style and composition:
-    - professional restaurant food photography
-    - authentic textures and natural colors
-    - elegant plating and high-end presentation
-    - neutral stone or wooden table background
-    - minimal props
-    - High-quality, wide-format photography
-    - clean modern layout suitable for a website hero section
-    
-    Lighting:
-    - soft natural daylight
-    - subtle shadows
-    - realistic DSLR photography look
-    - 50mm lens style depth and detail
-    
-    The image must look like a real professional food photoshoot, not AI-generated.
-    
-    Constraints:
-    - no text
-    - no logos
-    - no watermark
-    - no typography
-    - no UI elements
-    
-    Wide cinematic composition for a website hero banner.',
-            $business->name_en ?? $business->name_ar ?? 'Restaurant',
+            'Ultra realistic editorial food photography hero image for a restaurant website.' . "\n\n" .
+            'Restaurant name: "%s".' . "\n" .
+            'Food type: %s.' . "\n\n" .
+            'Create a photorealistic top-down flat lay composition of beautifully plated dishes that represent this specific restaurant\'s cuisine.' . "\n" .
+            'Arrange plates, bowls, and ingredients mainly around the edges of the frame, leaving a large clean negative space in the center for website hero content.' . "\n\n" .
+            'Style and composition:' . "\n" .
+            '- professional restaurant food photography' . "\n" .
+            '- authentic textures and natural colors' . "\n" .
+            '- elegant plating and high-end presentation' . "\n" .
+            '- neutral stone or wooden table background' . "\n" .
+            '- minimal props' . "\n" .
+            '- High-quality, wide-format photography' . "\n" .
+            '- clean modern layout suitable for a website hero section' . "\n\n" .
+            'Lighting:' . "\n" .
+            '- soft natural daylight' . "\n" .
+            '- subtle shadows' . "\n" .
+            '- realistic DSLR photography look' . "\n" .
+            '- 50mm lens style depth and detail' . "\n\n" .
+            'The image must look like a real professional food photoshoot, not AI-generated.' . "\n\n" .
+            'Constraints:' . "\n" .
+            '- no text, no logos, no watermark, no typography, no UI elements' . "\n\n" .
+            'Wide cinematic composition for a website hero banner.',
+            $businessName,
             $foodTypes ?: 'restaurant cuisine'
         );
 
@@ -156,11 +151,12 @@ class BrandGenerationService
                 'size'   => '1792x1024',
             ]);
 
-        if (! $response->successful()) {
+        if (!$response->successful()) {
             Log::warning('BrandGeneration: generateHeroImage failed', [
                 'business_id' => $business->id,
                 'error'       => $response->json('error.message'),
             ]);
+
             return;
         }
 
@@ -168,54 +164,16 @@ class BrandGenerationService
 
         if (empty($imageUrl)) {
             Log::warning('BrandGeneration: generateHeroImage returned no URL', [
-                'business_id' => $business->id
+                'business_id' => $business->id,
             ]);
+
             return;
         }
 
-        $storedPath = $this->downloadAndStoreImage($imageUrl, $business->id);
+        $storedPath = $this->imageDownloadService->downloadAndCompressHeroImage($imageUrl, $business->id);
 
         if ($storedPath !== null) {
             $business->update(['hero_img' => $storedPath]);
-        }
-    }
-
-    /**
-     * Downloads an image from a URL, compresses it, and stores it in the given folder.
-     * Returns the stored path or null on failure.
-     */
-    private function downloadAndStoreImage(string $url, int $businessId): ?string
-    {
-        try {
-            $response = Http::timeout(self::FETCH_TIMEOUT)->get($url);
-
-            if (! $response->successful()) {
-                return null;
-            }
-
-            $imageData    = $response->body();
-            $imageResource = imagecreatefromstring($imageData);
-
-            if ($imageResource === false) {
-                return null;
-            }
-
-            $filename = "hero-images/{$businessId}_" . time() . '.jpg';
-
-            ob_start();
-            imagejpeg($imageResource, null, 80);
-            $compressed = ob_get_clean();
-            imagedestroy($imageResource);
-
-            Storage::disk('public')->put($filename, $compressed);
-
-            return $filename;
-        } catch (\Throwable $e) {
-            Log::warning('BrandGeneration: downloadAndStoreImage failed', [
-                'business_id' => $businessId,
-                'message'     => $e->getMessage(),
-            ]);
-            return null;
         }
     }
 

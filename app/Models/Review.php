@@ -13,6 +13,7 @@ class Review extends Model
         'business_id',
         'author_name',
         'review_text',
+        'language',
         'rating',
         'reviewer_image_path',
     ];

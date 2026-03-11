@@ -8,12 +8,11 @@ use Illuminate\Support\Facades\DB;
 class GooglePlacesPersistenceService
 {
     private const MIN_RATING_TO_STORE = 4;
-    private const MAX_REVIEWS_TO_STORE = 3;
+    private const MAX_REVIEWS_PER_LANGUAGE = 3;
 
     public function __construct(
         private readonly GooglePlacesService $placesService,
         private readonly ReviewSentimentService $sentimentService,
-        private readonly ImageDownloadService $imageDownloadService,
     ) {}
 
     /**
@@ -85,7 +84,9 @@ class GooglePlacesPersistenceService
             'primary_category_ar'    => $this->stringOrNull($details['primary_category_ar'] ?? null),
             'secondary_category_en'  => $this->stringOrNull($details['secondary_category_en'] ?? null),
             'secondary_category_ar' => $this->stringOrNull($details['secondary_category_ar'] ?? null),
-            'attributes'             => $this->arrayOrNull($details['attributes'] ?? null),
+            'attributes'             => array_key_exists('attributes', $details)
+                ? $this->placesService->normalizeAttributesToKeys($details['attributes'])
+                : null,
         ];
 
         return Business::create($payload);
@@ -117,92 +118,91 @@ class GooglePlacesPersistenceService
     }
 
     /**
-     * Filters reviews: rating >= 4, AI classifies as positive; then keeps top 3 by rating and text quality; stores with reviewer image path.
+     * Stores up to 3 English + 3 Arabic reviews, filtered by rating and sentiment independently per language.
+     * Each review row gets a `language` column ('en' or 'ar').
      */
     private function storeFilteredReviews(Business $business, array $reviews): void
     {
-        $candidates = $this->filterByRatingAndSentiment($reviews);
-        $topReviews = $this->selectTopReviews($candidates, self::MAX_REVIEWS_TO_STORE);
+        $ratingFiltered = $this->filterByMinRating($reviews);
 
-        foreach ($topReviews as $index => $review) {
-            $reviewerImagePath = null;
-            $photoUri = $review['author_photo_uri'] ?? null;
-            if (is_string($photoUri) && $photoUri !== '') {
-                $reviewerImagePath = $this->imageDownloadService->downloadReviewerAvatar(
-                    $photoUri,
-                    $business->id,
-                    $index
-                );
-            }
+        $enCandidates = $this->filterBySentimentForLanguage($ratingFiltered, 'en');
+        $arCandidates = $this->filterBySentimentForLanguage($ratingFiltered, 'ar');
 
-            $business->reviews()->create([
-                'author_name'          => $review['author_name'] ?? null,
-                'review_text'          => $this->pickReviewText($review),
-                'rating'               => $review['rating'] ?? null,
-                'reviewer_image_path'   => $reviewerImagePath,
-            ]);
+        $topEn = $this->selectTopReviews($enCandidates, 'en', self::MAX_REVIEWS_PER_LANGUAGE);
+        $topAr = $this->selectTopReviews($arCandidates, 'ar', self::MAX_REVIEWS_PER_LANGUAGE);
+
+        foreach ($topEn as $review) {
+            $this->createReviewRow($business, $review, 'en');
+        }
+
+        foreach ($topAr as $review) {
+            $this->createReviewRow($business, $review, 'ar');
         }
     }
 
+    private function createReviewRow(Business $business, array $review, string $language): void
+    {
+        $textKey = "review_text_{$language}";
+        $photoUri = $review['author_photo_uri'] ?? null;
+
+        $business->reviews()->create([
+            'author_name'         => $review['author_name'] ?? null,
+            'review_text'         => trim((string) ($review[$textKey] ?? '')),
+            'language'            => $language,
+            'rating'              => $review['rating'] ?? null,
+            'reviewer_image_path' => is_string($photoUri) && $photoUri !== '' ? $photoUri : null,
+        ]);
+    }
+
     /**
-     * Keeps only reviews with rating >= MIN_RATING and AI-classified as positive.
-     *
-     * @param array<int, array<string, mixed>> $reviews
      * @return array<int, array<string, mixed>>
      */
-    private function filterByRatingAndSentiment(array $reviews): array
+    private function filterByMinRating(array $reviews): array
     {
-        $filtered = [];
-
-        foreach ($reviews as $review) {
+        return array_values(array_filter($reviews, function (array $review): bool {
             $rating = isset($review['rating']) ? (int) $review['rating'] : 0;
-            if ($rating < self::MIN_RATING_TO_STORE) {
-                continue;
-            }
 
-            $text = $this->pickReviewText($review);
-            if ($text === '' || ! $this->sentimentService->isPositive($text)) {
-                continue;
-            }
-
-            $filtered[] = $review;
-        }
-
-        return $filtered;
+            return $rating >= self::MIN_RATING_TO_STORE;
+        }));
     }
 
     /**
-     * Ranks by rating (desc) then by text quality (length as proxy), returns up to $limit items.
+     * Keeps only reviews that have non-empty text in the given language and pass AI sentiment check.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function filterBySentimentForLanguage(array $reviews, string $language): array
+    {
+        $textKey = "review_text_{$language}";
+
+        return array_values(array_filter($reviews, function (array $review) use ($textKey): bool {
+            $text = trim((string) ($review[$textKey] ?? ''));
+
+            return $text !== '' && $this->sentimentService->isPositive($text);
+        }));
+    }
+
+    /**
+     * Ranks by rating (desc) then by text length in the target language (desc), returns up to $limit items.
      *
      * @param array<int, array<string, mixed>> $candidates
      * @return array<int, array<string, mixed>>
      */
-    private function selectTopReviews(array $candidates, int $limit): array
+    private function selectTopReviews(array $candidates, string $language, int $limit): array
     {
-        usort($candidates, function (array $a, array $b) {
+        $textKey = "review_text_{$language}";
+
+        usort($candidates, function (array $a, array $b) use ($textKey): int {
             $ratingA = (int) ($a['rating'] ?? 0);
             $ratingB = (int) ($b['rating'] ?? 0);
+
             if ($ratingB !== $ratingA) {
                 return $ratingB <=> $ratingA;
             }
-            $lenA = mb_strlen($this->pickReviewText($a));
-            $lenB = mb_strlen($this->pickReviewText($b));
 
-            return $lenB <=> $lenA;
+            return mb_strlen(trim((string) ($b[$textKey] ?? ''))) <=> mb_strlen(trim((string) ($a[$textKey] ?? '')));
         });
 
         return array_slice($candidates, 0, $limit);
-    }
-
-    private function pickReviewText(array $review): string
-    {
-        $en = trim((string) ($review['review_text_en'] ?? ''));
-        $ar = trim((string) ($review['review_text_ar'] ?? ''));
-
-        if ($en !== '') {
-            return $en;
-        }
-
-        return $ar;
     }
 }
