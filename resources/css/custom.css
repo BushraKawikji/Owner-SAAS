@@ -100,23 +100,28 @@ body {
 /* =============================================================================
    CTA BUTTON — Order Online (shared across all sections)
    ============================================================================= */
+.btn.btn-order-online,
 .btn-order-online {
-    background-color: var(--color-primary);
-    color: var(--color-white);
+    background-color: var(--color-primary) !important;
+    color: var(--color-white) !important;
     font-weight: 600;
     font-size: 0.95rem;
-    border: 2px solid var(--color-primary);
+    border: 2px solid var(--color-primary) !important;
     border-radius: 10px;
     padding: 0.55rem 1.25rem;
     transition: background-color 0.25s ease, border-color 0.25s ease;
     white-space: nowrap;
+    text-decoration: none;
+    display: inline-block;
 }
 
+.btn.btn-order-online:hover,
+.btn.btn-order-online:focus,
 .btn-order-online:hover,
 .btn-order-online:focus {
-    background-color: var(--color-primary-hover);
-    border-color: var(--color-primary-hover);
-    color: var(--color-white);
+    background-color: var(--color-primary-hover) !important;
+    border-color: var(--color-primary-hover) !important;
+    color: var(--color-white) !important;
 }
 
 
@@ -127,12 +132,21 @@ body {
     position: relative;
     width: 100%;
     min-height: 100vh;
-    background-size: cover;
-    background-position: center center;
-    background-repeat: no-repeat;
     display: flex;
     align-items: flex-end;
     padding-top: var(--header-height);
+    overflow: hidden;
+    background: #111;
+}
+
+.hero__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    z-index: 0;
 }
 
 .hero__overlay {
@@ -313,6 +327,32 @@ body {
 
 
 /* =============================================================================
+   FEATURES SECTION — icon + label items
+   ============================================================================= */
+.features-section__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.features-section__item {
+    min-width: 100px;
+    max-width: 140px;
+}
+
+.features-section__icon {
+    width: 48px;
+    height: 48px;
+    background: rgba(217, 95, 36, 0.12);
+    color: var(--color-primary);
+}
+
+.features-section__label {
+    line-height: 1.35;
+}
+
+
+/* =============================================================================
    FAQ ACCORDION — answer animation
    ============================================================================= */
 .faq__icon {
@@ -357,7 +397,13 @@ body {
     display: flex !important;
 }
 
-.location__toggle:hover {
+.location__toggle,
+.location__toggle-mobile {
+    color: #5a6268 !important;
+}
+
+.location__toggle:hover,
+.location__toggle-mobile:hover {
     color: var(--color-dark) !important;
 }
 
@@ -1590,10 +1636,9 @@ body {
     flex-shrink: 0;
 }
 
-.find-biz__result .bi-star-fill,
-.find-biz__result .bi-star-half,
-.find-biz__result .bi-star {
-    font-size: 0.78rem;
+.find-biz__result svg {
+    width: 0.78rem;
+    height: 0.78rem;
 }
 
 .find-biz__spinner {
@@ -1705,12 +1750,8 @@ body {
     text-align: right;
 }
 
-[dir="rtl"] .bi-chevron-right::before {
-    content: "\f284";
-}
-
-[dir="rtl"] .bi-chevron-left::before {
-    content: "\f285";
+[dir="rtl"] .rtl-flip {
+    transform: scaleX(-1);
 }
 
 [dir="rtl"] .offcanvas-header .btn-close {

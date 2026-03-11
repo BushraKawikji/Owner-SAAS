@@ -8,6 +8,6 @@
         @endif
     </div>
     <button class="menu-promo-card__add" aria-label="Add discount">
-        <i class="bi bi-plus-lg"></i>
+        <x-icon name="plus-lg" />
     </button>
 </div>

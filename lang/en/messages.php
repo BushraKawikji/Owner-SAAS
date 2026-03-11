@@ -135,4 +135,26 @@ return [
     'language' => 'Language',
     'arabic' => 'العربية',
     'english' => 'English',
+
+    // SEO
+    'meta_description' => 'Order online from :name. Browse our menu, place your order, and enjoy great food delivered to your door.',
+
+    // Accessibility
+    'location_map_title' => 'Map showing the location of :name',
+    'decrease_quantity' => 'Decrease quantity',
+    'increase_quantity' => 'Increase quantity',
+    'toggle_password_visibility' => 'Toggle password visibility',
+
+    // Features section (restaurant attributes)
+    'features_heading' => 'Features',
+    'features' => [
+        'delivery' => 'Delivery',
+        'dine_in' => 'Dine In',
+        'take_out' => 'Take Out',
+        'curbside_pickup' => 'Curbside Pickup',
+        'reservable' => 'Reservable',
+        'wheelchair_accessible' => 'Wheelchair Accessible',
+        'serves_food_drinks' => 'Serves Food & Drinks',
+        'vegetarian_options' => 'Vegetarian Options',
+    ],
 ];

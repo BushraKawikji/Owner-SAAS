@@ -7,15 +7,14 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __('messages.dashboard') }} — {{ config('app.name', 'Restaurant') }}</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    @if (app()->getLocale() === 'ar')
-        <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @if(app()->getLocale() === 'ar')
+        <link rel="preload" href="/fonts/tajawal/tajawal-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/tajawal/tajawal-800-arabic.woff2" as="font" type="font/woff2" crossorigin>
     @else
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="preload" href="/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     @endif
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.scss', 'resources/js/app.js'])
 </head>
 
 @php
@@ -50,44 +49,44 @@
     <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url('/') }}">
                 @if($logoSrc)
-                    <img src="{{ $logoSrc }}" alt="{{ $bizName }}" style="height: 36px; width: auto; border-radius: 6px;">
+                    <img src="{{ $logoSrc }}" alt="{{ $bizName }}" width="36" height="36" style="height: 36px; width: auto; border-radius: 6px;">
                 @endif
                 <span>{{ $bizName ?? config('app.name', 'Restaurant') }}</span>
             </a>
 
         <div class="d-flex align-items-center gap-3">
                 <a href="{{ route('home', ['locale' => $locale]) }}" class="btn btn-outline-dark btn-sm fw-semibold" style="border-radius: 8px;">
-                    <i class="bi bi-eye me-1"></i> {{ __('messages.view_site') ?? 'View Site' }}
+                    <x-icon name="eye" class="me-1" /> {{ __('messages.view_site') ?? 'View Site' }}
                 </a>
                 <span class="text-muted d-none d-sm-inline" style="font-size: 0.85rem;">{{ Auth::user()->name }}</span>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                     <button type="submit" class="btn btn-outline-secondary btn-sm fw-semibold" style="border-radius: 8px;">
-                    <i class="bi bi-box-arrow-right me-1"></i> {{ __('messages.log_out') }}
-                </button>
-            </form>
+                        <x-icon name="box-arrow-right" class="me-1" /> {{ __('messages.log_out') }}
+                    </button>
+                </form>
+            </div>
         </div>
-    </div>
-</nav>
+    </nav>
 
     <div class="container py-4">
         @if(!$biz)
             {{-- No business yet --}}
             <div class="bg-white rounded-4 shadow-sm p-5 text-center" style="max-width: 600px; margin: 3rem auto;">
                 <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 64px; height: 64px; background: #e8f4fd;">
-                    <i class="bi bi-shop" style="font-size: 1.7rem; color: #0d6efd;"></i>
+                    <x-icon name="shop" style="font-size: 1.7rem; color: #0d6efd;" />
                 </div>
                 <h2 class="fw-bold mb-2" style="font-size: 1.3rem;">No business set up yet</h2>
                 <p class="text-muted mb-4" style="font-size: 0.9rem;">Find your restaurant on Google and we'll set everything up automatically.</p>
                 <a href="{{ route('find-business', ['locale' => $locale]) }}" class="btn btn-dark rounded-pill fw-semibold px-4 py-2">
-                    <i class="bi bi-search me-1"></i> Find Your Business
+                    <x-icon name="search" class="me-1" /> Find Your Business
                 </a>
             </div>
         @else
             {{-- Hero preview --}}
             @if($heroSrc)
                 <div class="rounded-4 overflow-hidden shadow-sm mb-4 position-relative" style="height: 260px;">
-                    <img src="{{ $heroSrc }}" alt="Hero" class="w-100 h-100 object-fit-cover d-block">
+                    <img src="{{ $heroSrc }}" alt="{{ $bizName ?? 'Hero' }}" width="1200" height="260" loading="lazy" class="w-100 h-100 object-fit-cover d-block">
                     <div class="position-absolute bottom-0 start-0 end-0 p-4" style="background: linear-gradient(transparent, rgba(0,0,0,0.7));">
                         @if($headline)
                             <p class="text-white fw-semibold mb-1" style="font-size: 0.95rem; opacity: 0.9;">{{ $headline }}</p>
@@ -104,7 +103,7 @@
                 <div class="col-6 col-lg-3">
                     <div class="bg-white rounded-4 shadow-sm p-3 p-lg-4 h-100">
                         <div class="d-flex align-items-center gap-2 mb-2">
-                            <i class="bi bi-star-fill text-warning"></i>
+                            <x-icon name="star-fill" class="text-warning" />
                             <span class="text-muted" style="font-size: 0.78rem;">Rating</span>
                         </div>
                         <h3 class="fw-bold mb-0" style="font-size: 1.5rem;">{{ $biz->average_rating ? number_format($biz->average_rating, 1) : '—' }}</h3>
@@ -114,7 +113,7 @@
                 <div class="col-6 col-lg-3">
                     <div class="bg-white rounded-4 shadow-sm p-3 p-lg-4 h-100">
                         <div class="d-flex align-items-center gap-2 mb-2">
-                            <i class="bi bi-grid-fill text-primary"></i>
+                            <x-icon name="grid-fill" class="text-primary" />
                             <span class="text-muted" style="font-size: 0.78rem;">Menu Categories</span>
                         </div>
                         <h3 class="fw-bold mb-0" style="font-size: 1.5rem;">{{ $menuStats['categories'] ?? 0 }}</h3>
@@ -124,7 +123,7 @@
                 <div class="col-6 col-lg-3">
                     <div class="bg-white rounded-4 shadow-sm p-3 p-lg-4 h-100">
                         <div class="d-flex align-items-center gap-2 mb-2">
-                            <i class="bi bi-cup-hot-fill" style="color: #e67e22;"></i>
+                            <x-icon name="cup-hot-fill" style="color: #e67e22;" />
                             <span class="text-muted" style="font-size: 0.78rem;">Menu Items</span>
                         </div>
                         <h3 class="fw-bold mb-0" style="font-size: 1.5rem;">{{ $menuStats['items'] ?? 0 }}</h3>
@@ -134,7 +133,7 @@
                 <div class="col-6 col-lg-3">
                     <div class="bg-white rounded-4 shadow-sm p-3 p-lg-4 h-100">
                         <div class="d-flex align-items-center gap-2 mb-2">
-                            <i class="bi bi-chat-quote-fill text-success"></i>
+                            <x-icon name="chat-quote-fill" class="text-success" />
                             <span class="text-muted" style="font-size: 0.78rem;">Reviews</span>
                         </div>
                         <h3 class="fw-bold mb-0" style="font-size: 1.5rem;">{{ $biz->reviews->count() }}</h3>
@@ -148,7 +147,7 @@
                 <div class="col-12 col-lg-7">
                     <div class="bg-white rounded-4 shadow-sm p-4 h-100">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h4 class="fw-bold mb-0" style="font-size: 1.1rem;"><i class="bi bi-palette me-2"></i>Brand Identity</h4>
+                            <h4 class="fw-bold mb-0" style="font-size: 1.1rem;"><x-icon name="palette" class="me-2" />Brand Identity</h4>
                             @if($brandColors)
                                 <div class="d-flex gap-1">
                                     @if($brandColors->primary_color)
@@ -235,14 +234,14 @@
                 {{-- Business info card --}}
                 <div class="col-12 col-lg-5">
                     <div class="bg-white rounded-4 shadow-sm p-4 h-100">
-                        <h4 class="fw-bold mb-3" style="font-size: 1.1rem;"><i class="bi bi-building me-2"></i>Business Info</h4>
+                        <h4 class="fw-bold mb-3" style="font-size: 1.1rem;"><x-icon name="building" class="me-2" />Business Info</h4>
 
                         <div class="d-flex align-items-center gap-3 mb-3">
                             @if($logoSrc)
-                                <img src="{{ $logoSrc }}" alt="{{ $bizName }}" class="rounded-3 border" style="width: 56px; height: 56px; object-fit: cover;">
+                                <img src="{{ $logoSrc }}" alt="{{ $bizName }}" width="56" height="56" loading="lazy" class="rounded-3 border" style="width: 56px; height: 56px; object-fit: cover;">
                             @else
                                 <div class="rounded-3 border bg-light d-flex align-items-center justify-content-center" style="width: 56px; height: 56px;">
-                                    <i class="bi bi-shop text-muted" style="font-size: 1.4rem;"></i>
+                                    <x-icon name="shop" class="text-muted" style="font-size: 1.4rem;" />
                                 </div>
                             @endif
                             <div>
@@ -256,25 +255,25 @@
                         <div class="d-flex flex-column gap-2" style="font-size: 0.85rem;">
                             @if($bizAddress)
                                 <div class="d-flex align-items-start gap-2">
-                                    <i class="bi bi-geo-alt text-muted mt-1"></i>
+                                    <x-icon name="geo-alt" class="text-muted mt-1" />
                                     <span>{{ $bizAddress }}</span>
                                 </div>
                             @endif
                             @if($biz->phone_number)
                                 <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-telephone text-muted"></i>
+                                    <x-icon name="telephone" class="text-muted" />
                                     <span>{{ $biz->phone_number }}</span>
                                 </div>
                             @endif
                             @if($biz->website_url)
                                 <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-globe text-muted"></i>
+                                    <x-icon name="globe" class="text-muted" />
                                     <a href="{{ $biz->website_url }}" target="_blank" class="text-decoration-none text-truncate" style="max-width: 250px;">{{ $biz->website_url }}</a>
                                 </div>
                             @endif
                             @if($biz->hs_link)
                                 <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-bag text-muted"></i>
+                                    <x-icon name="bag" class="text-muted" />
                                     <a href="{{ $biz->hs_link }}" target="_blank" class="text-decoration-none text-truncate" style="max-width: 250px;">HungerStation</a>
                                 </div>
                             @endif
@@ -284,10 +283,10 @@
 
                         <div class="d-flex flex-column gap-2">
                             <a href="{{ route('home', ['locale' => $locale]) }}" class="btn btn-dark rounded-3 fw-semibold w-100" style="font-size: 0.88rem;">
-                                <i class="bi bi-eye me-1"></i> View Landing Page
+                                <x-icon name="eye" class="me-1" /> View Landing Page
                             </a>
                             <a href="{{ route('menu', ['locale' => $locale]) }}" class="btn btn-outline-dark rounded-3 fw-semibold w-100" style="font-size: 0.88rem;">
-                                <i class="bi bi-list-ul me-1"></i> View Menu Page
+                                <x-icon name="list-ul" class="me-1" /> View Menu Page
                             </a>
                         </div>
                     </div>
@@ -298,9 +297,9 @@
             @if($contentSource && $contentSource->menuCategories->isNotEmpty())
                 <div class="bg-white rounded-4 shadow-sm p-4 mb-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
-                        <h4 class="fw-bold mb-0" style="font-size: 1.1rem;"><i class="bi bi-list-ul me-2"></i>Menu Preview</h4>
+                        <h4 class="fw-bold mb-0" style="font-size: 1.1rem;"><x-icon name="list-ul" class="me-2" />Menu Preview</h4>
                         <a href="{{ route('menu', ['locale' => $locale]) }}" class="btn btn-outline-dark btn-sm rounded-pill fw-semibold" style="font-size: 0.82rem;">
-                            Full Menu <i class="bi bi-chevron-right small"></i>
+                            Full Menu <x-icon name="chevron-right" class="small" />
                         </a>
                     </div>
 
@@ -322,10 +321,10 @@
                                         <div class="col-6 col-md-3">
                                             <div class="border rounded-3 overflow-hidden h-100">
                                                 @if($item->picture_url)
-                                                    <img src="{{ $item->picture_url }}" alt="{{ $itemName }}" class="w-100 object-fit-cover d-block" style="height: 120px;">
+                                                    <img src="{{ $item->picture_url }}" alt="{{ $itemName }}" width="200" height="120" loading="lazy" class="w-100 object-fit-cover d-block" style="height: 120px;">
                                                 @else
                                                     <div class="bg-light d-flex align-items-center justify-content-center" style="height: 120px;">
-                                                        <i class="bi bi-image text-muted" style="font-size: 1.5rem;"></i>
+                                                        <x-icon name="image" class="text-muted" style="font-size: 1.5rem;" />
                                                     </div>
                                                 @endif
                                                 <div class="p-2">
@@ -354,7 +353,7 @@
             @endphp
             @if($dashReviews->isNotEmpty())
                 <div class="bg-white rounded-4 shadow-sm p-4 mb-4">
-                    <h4 class="fw-bold mb-3" style="font-size: 1.1rem;"><i class="bi bi-chat-quote me-2"></i>Top Reviews</h4>
+                    <h4 class="fw-bold mb-3" style="font-size: 1.1rem;"><x-icon name="chat-quote" class="me-2" />Top Reviews</h4>
                     <div class="row g-3">
                         @foreach($dashReviews as $review)
                             <div class="col-12 col-md-4">
@@ -371,7 +370,7 @@
                                                 ? (Str::startsWith($review->reviewer_image_path, 'http') ? $review->reviewer_image_path : asset('storage/' . $review->reviewer_image_path))
                                                 : 'https://ui-avatars.com/api/?name=' . urlencode($review->author_name ?? 'C') . '&size=32&background=e9ecef&color=495057&bold=true';
                                         @endphp
-                                        <img src="{{ $dashAvatarSrc }}" alt="{{ $review->author_name }}" class="rounded-circle" width="28" height="28">
+                                        <img src="{{ $dashAvatarSrc }}" alt="{{ $review->author_name }}" class="rounded-circle" width="28" height="28" loading="lazy">
                                         <span class="fw-semibold" style="font-size: 0.82rem;">{{ $review->author_name ?? 'Customer' }}</span>
                                     </div>
                                 </div>

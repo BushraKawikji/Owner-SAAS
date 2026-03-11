@@ -8,7 +8,7 @@
                 : asset('images/logo.png');
         @endphp
         <a class="menu-header__logo" href="{{ locale_url('/') }}">
-            <img src="{{ $logoSrc }}" alt="{{ config('app.name', 'Restaurant') }}">
+            <img src="{{ $logoSrc }}" alt="{{ config('app.name', 'Restaurant') }}" width="150" height="50">
         </a>
 
         {{-- Desktop right side --}}
@@ -16,7 +16,7 @@
             <div class="dropdown">
                 <button class="menu-header__more-btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
                     aria-expanded="false">
-                    {{ __('messages.more') }} <i class="bi bi-chevron-down small ms-1"></i>
+                    {{ __('messages.more') }} <x-icon name="chevron-down" class="small ms-1" />
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" href="{{ locale_url('/') }}">{{ __('messages.home') }}</a></li>
@@ -31,7 +31,7 @@
             <x-template::auth-buttons variant="menu" />
 
             <button class="menu-header__cart-btn" id="cartBtnDesktop" aria-label="{{ __('messages.cart') }}">
-                <i class="bi bi-cart3"></i>
+                <x-icon name="cart3" />
                 <span class="menu-header__cart-count" id="cartCountDesktop" style="display:none;">0</span>
             </button>
         </div>

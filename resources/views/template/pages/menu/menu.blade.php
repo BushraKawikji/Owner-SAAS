@@ -13,7 +13,7 @@
             ? ($locale === 'ar' ? ($biz->address_ar ?? $biz->address_en) : ($biz->address_en ?? $biz->address_ar))
             : '12440 Woodside Ave, Lakeside, CA';
         $currency = 'SAR';
-        $openingHours = $biz->opening_hours ?? null;
+        $openingHours = $biz?->opening_hours;
     @endphp
 
     {{-- Restaurant info banner --}}
@@ -21,18 +21,18 @@
         <h1 class="menu-info__title">{{ $bizTitle }}</h1>
         <div class="menu-info__meta">
             <span class="menu-info__address">
-                <i class="bi bi-geo-alt-fill text-danger"></i>
+                <x-icon name="geo-alt-fill" class="text-danger" />
                 {{ $bizAddress }}
             </span>
             <span class="menu-info__status" id="menuOpenStatus">
-                <i class="bi bi-clock"></i> <span id="menuStatusLabel" class="fw-semibold">{{ __('messages.closed') }}</span>
+                <x-icon name="clock" /> <span id="menuStatusLabel" class="fw-semibold">{{ __('messages.closed') }}</span>
             </span>
         </div>
         <div class="menu-info__order-options">
             <button class="menu-info__order-btn menu-info__order-btn--active">{{ __('messages.pickup') }}</button>
             <button class="menu-info__order-btn">{{ __('messages.delivery') }}</button>
             <span class="menu-info__unavailable">
-                <i class="bi bi-clock-history"></i> {{ __('messages.ordering_not_available') }}
+                <x-icon name="clock-history" /> {{ __('messages.ordering_not_available') }}
             </span>
         </div>
     </div>
@@ -82,7 +82,7 @@
         <div class="item-modal__backdrop" id="itemModalBackdrop"></div>
         <div class="item-modal__dialog">
             <button type="button" class="item-modal__close" id="itemModalClose" aria-label="{{ __('messages.close') }}">
-                <i class="bi bi-x-lg"></i>
+                <x-icon name="x-lg" />
             </button>
             <div class="item-modal__img-wrap">
                 <img src="" alt="" class="item-modal__img" id="itemModalImg">
@@ -92,12 +92,12 @@
                 <p class="item-modal__desc" id="itemModalDesc"></p>
                 <div class="item-modal__footer">
                     <div class="item-modal__qty">
-                        <button type="button" class="item-modal__qty-btn" id="itemModalMinus">&minus;</button>
+                        <button type="button" class="item-modal__qty-btn" id="itemModalMinus" aria-label="{{ __('messages.decrease_quantity') }}">&minus;</button>
                         <span class="item-modal__qty-val" id="itemModalQty">1</span>
-                        <button type="button" class="item-modal__qty-btn" id="itemModalPlus">+</button>
+                        <button type="button" class="item-modal__qty-btn" id="itemModalPlus" aria-label="{{ __('messages.increase_quantity') }}">+</button>
                     </div>
                     <button type="button" class="btn btn-order-online item-modal__add-btn" id="itemModalAdd">
-                        Add item <span id="itemModalPrice"></span> <i class="bi bi-chevron-right small"></i>
+                        Add item <span id="itemModalPrice"></span> <x-icon name="chevron-right" class="small" />
                     </button>
                 </div>
             </div>

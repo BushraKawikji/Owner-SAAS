@@ -4,14 +4,14 @@
     $bizName = $biz ? ($locale === 'ar' ? ($biz->name_ar ?? $biz->name_en) : ($biz->name_en ?? $biz->name_ar)) : __('messages.restaurant_name');
     $bizCity = $biz ? ($locale === 'ar' ? ($biz->city_ar ?? $biz->city_en) : ($biz->city_en ?? $biz->city_ar)) : __('messages.restaurant_city');
     $bizAddress = $biz ? ($locale === 'ar' ? ($biz->address_ar ?? $biz->address_en) : ($biz->address_en ?? $biz->address_ar)) : null;
-    $bizPhone = $biz->phone_number ?? null;
-    $bizLat = $biz->latitude ?? null;
-    $bizLng = $biz->longitude ?? null;
+    $bizPhone = $biz?->phone_number;
+    $bizLat = $biz?->latitude;
+    $bizLng = $biz?->longitude;
     $mapsUrl = ($bizLat && $bizLng) ? "https://maps.google.com/?q={$bizLat},{$bizLng}" : 'https://maps.google.com';
     $embedUrl = ($bizLat && $bizLng)
         ? "https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d3000!2d{$bizLng}!3d{$bizLat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sus"
         : "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3046.5!2d-75.2224!3d40.1545!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNDBcdTAwYjAwOScxNi4yIk4gNzVcdTAwYjAxMyc0MC42Ilc!5e0!3m2!1sen!2sus!4v1600000000000";
-    $openingHours = $biz->opening_hours ?? null;
+    $openingHours = $biz?->opening_hours;
     $formatTime = function($text) use ($locale) {
         if ($locale === 'ar') {
             return str_replace(['AM', 'am', 'PM', 'pm'], ['ص', 'ص', 'م', 'م'], $text);
@@ -27,6 +27,7 @@
             <div class="location__map d-none d-lg-block">
                 <iframe
                     src="{{ $embedUrl }}"
+                    title="{{ __('messages.location_map_title', ['name' => $business->name ?? config('app.name')]) }}"
                     width="100%" height="100%" style="border:0; display:block;" allowfullscreen="" loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade">
                 </iframe>
@@ -35,7 +36,7 @@
             {{-- Info panel --}}
             <div class="flex-grow-1 p-4 d-flex flex-column gap-3">
                 {{-- View 1: Info (default) --}}
-                <div class="location__view is-active d-flex flex-column gap-3" id="locationViewInfo">
+                <div class="location__view is-active flex-column gap-3" id="locationViewInfo">
                     {{-- Desktop: title + get directions in a row --}}
                     <div class="d-none d-lg-flex align-items-start justify-content-between gap-2">
                         <div>
@@ -87,7 +88,7 @@
                 </div>
 
                 {{-- View 2: Hours (hidden by default) --}}
-                <div class="location__view d-flex flex-column gap-3" id="locationViewHours">
+                <div class="location__view flex-column gap-3" id="locationViewHours">
                     <table class="table table-borderless mb-0" style="font-size: 0.88rem; --bs-table-bg: transparent;">
                         <tbody>
                             @if($openingHours && is_array($openingHours))
@@ -127,9 +128,9 @@
                         <p class="mb-0 location__today" style="font-size: 0.88rem;"><strong>{{ __('messages.today') }}</strong> <span class="location__today-hours"></span></p>
                         <div class="d-flex align-items-center gap-3">
                             <a href="#" class="text-secondary text-decoration-none small location__toggle"
-                                id="locationToggle" data-view="info">{{ __('messages.see_hours') }} <i class="bi bi-chevron-right small"></i></a>
+                                id="locationToggle" data-view="info">{{ __('messages.see_hours') }} <x-icon name="chevron-right" class="small" /></a>
                             <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn btn-order-online" style="padding: 0.6rem 1.5rem;">
-                                {{ __('messages.order_now') }} <i class="bi bi-chevron-right small"></i>
+                                {{ __('messages.order_now') }} <x-icon name="chevron-right" class="small" />
                             </a>
                         </div>
                     </div>
@@ -139,11 +140,11 @@
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <p class="mb-0 location__today" style="font-size: 0.88rem;"><strong>{{ __('messages.today') }}</strong> <span class="location__today-hours"></span></p>
                             <a href="#" class="text-secondary text-decoration-none small location__toggle-mobile"
-                                data-view="info">{{ __('messages.see_hours') }} <i class="bi bi-chevron-right small"></i></a>
+                                data-view="info">{{ __('messages.see_hours') }} <x-icon name="chevron-right" class="small" /></a>
                         </div>
                         <div class="d-flex flex-column gap-2">
                             <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn btn-order-online d-block w-100 text-center" style="padding: 0.7rem 1rem;">
-                                {{ __('messages.order_now') }} <i class="bi bi-chevron-right small"></i>
+                                {{ __('messages.order_now') }} <x-icon name="chevron-right" class="small" />
                             </a>
                             <a href="{{ $mapsUrl }}" target="_blank"
                                 class="btn btn-outline-dark d-block w-100 text-center rounded-3 fw-semibold"
@@ -190,9 +191,10 @@
                 e.preventDefault();
                 var current = this.getAttribute('data-view');
                 var newView = current === 'info' ? 'hours' : 'info';
+                var chevronSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" class="small"><path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"/></svg>';
                 var newLabel = newView === 'hours'
-                    ? seeInfoText + ' <i class="bi bi-chevron-right small"></i>'
-                    : seeHoursText + ' <i class="bi bi-chevron-right small"></i>';
+                    ? seeInfoText + ' ' + chevronSvg
+                    : seeHoursText + ' ' + chevronSvg;
 
                 if (newView === 'hours') {
                     infoView.classList.remove('is-active');

@@ -29,5 +29,5 @@
        'class' => "btn btn-primary fw-semibold d-inline-flex align-items-center gap-2 {$sizeClasses}",
    ]) }}>
     {{ $slot->isEmpty() ? __('Order online') : $slot }}
-    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    <x-icon name="chevron-right" aria-hidden="true" />
 </a>

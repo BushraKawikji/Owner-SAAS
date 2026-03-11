@@ -10,7 +10,7 @@
                     : asset('images/logo.png');
                 @endphp
                 <a href="{{ locale_url('/') }}">
-                    <img src="{{ $footerLogo }}" alt="{{ config('app.name', 'Restaurant') }}" style="height: 55px; width: auto;">
+                    <img src="{{ $footerLogo }}" alt="{{ config('app.name', 'Restaurant') }}" width="138" height="55" style="height: 55px; width: auto;">
                 </a>
             </div>
 
@@ -36,7 +36,7 @@
 
             <div class="col-12 col-lg-auto mt-2 mt-lg-0">
                 <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn btn-order-online d-block d-lg-inline-block text-center">
-                    {{ __('messages.order_online') }} <i class="bi bi-chevron-right small"></i>
+                    {{ __('messages.order_online') }} <x-icon name="chevron-right" class="small" />
                 </a>
             </div>
         </div>
@@ -53,13 +53,13 @@
         {{-- Bottom bar: social, copyright, attribution --}}
         <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-2">
             <a href="#" class="text-dark" style="font-size: 1.1rem;" aria-label="Facebook">
-                <i class="bi bi-facebook"></i>
+                <x-icon name="facebook" />
             </a>
 
             <p class="mb-0 text-muted" style="font-size: 0.78rem;">&copy; {{ date('Y') }} {{ __('messages.all_rights_reserved') }}</p>
 
             <div class="d-flex align-items-center gap-1 text-muted" style="font-size: 0.78rem;">
-                {{ __('messages.made_with') }} <i class="bi bi-circle-fill" style="font-size: 0.9rem; color: var(--color-dark);"></i>
+                {{ __('messages.made_with') }} <x-icon name="circle-fill" style="font-size: 0.9rem; color: var(--color-dark);" />
             </div>
         </div>
     </div>

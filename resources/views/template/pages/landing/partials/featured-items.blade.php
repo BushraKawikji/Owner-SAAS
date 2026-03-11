@@ -3,9 +3,8 @@
     $featuredMenuItems = collect();
 
     if ($business ?? false) {
-        $latestSource = $business->contentSources()
-            ->with(['menuCategories.items'])
-            ->latest()
+        $latestSource = $business->contentSources
+            ->sortByDesc('created_at')
             ->first();
 
         if ($latestSource) {
@@ -32,7 +31,7 @@
             <h2 class="fw-bold mb-0" style="font-size: 1.45rem;">{{ __('messages.featured') }}</h2>
             <a href="{{ route('menu', ['locale' => $locale]) }}" class="btn btn-outline-dark rounded-pill fw-semibold"
                 style="font-size: 0.85rem; padding: 0.4rem 1.1rem; border-width: 1.5px;">
-                {{ __('messages.view_menu') }} <i class="bi bi-chevron-right small"></i>
+                {{ __('messages.view_menu') }} <x-icon name="chevron-right" class="small" />
             </a>
         </div>
 

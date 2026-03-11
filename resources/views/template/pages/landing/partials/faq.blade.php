@@ -8,7 +8,7 @@
                     class="faq__question btn btn-link w-100 d-flex justify-content-between align-items-center text-dark text-decoration-none text-start fw-medium py-3 px-0"
                     type="button" aria-expanded="false" style="font-size: 1.1rem;">
                     <span>{{ __('messages.faq_q1') }}</span>
-                    <i class="bi bi-chevron-down faq__icon text-secondary" style="font-size: 0.8rem;"></i>
+                    <x-icon name="chevron-down" class="faq__icon text-secondary" style="font-size: 0.8rem;" />
                 </button>
                 <div class="faq__answer">
                     <p class="mb-3 ms-0 ps-3 border-start border-2"
@@ -21,7 +21,7 @@
                     class="faq__question btn btn-link w-100 d-flex justify-content-between align-items-center text-dark text-decoration-none text-start fw-medium py-3 px-0"
                     type="button" aria-expanded="false" style="font-size: 1.1rem;">
                     <span>{{ __('messages.faq_q2') }}</span>
-                    <i class="bi bi-chevron-down faq__icon text-secondary" style="font-size: 0.8rem;"></i>
+                    <x-icon name="chevron-down" class="faq__icon text-secondary" style="font-size: 0.8rem;" />
                 </button>
                 <div class="faq__answer">
                     <p class="mb-3 ms-0 ps-3 border-start border-2"
@@ -34,7 +34,7 @@
                     class="faq__question btn btn-link w-100 d-flex justify-content-between align-items-center text-dark text-decoration-none text-start fw-medium py-3 px-0"
                     type="button" aria-expanded="false" style="font-size: 1.1rem;">
                     <span>{{ __('messages.faq_q3') }}</span>
-                    <i class="bi bi-chevron-down faq__icon text-secondary" style="font-size: 0.8rem;"></i>
+                    <x-icon name="chevron-down" class="faq__icon text-secondary" style="font-size: 0.8rem;" />
                 </button>
                 <div class="faq__answer">
                     <p class="mb-3 ms-0 ps-3 border-start border-2"
@@ -47,7 +47,7 @@
                     class="faq__question btn btn-link w-100 d-flex justify-content-between align-items-center text-dark text-decoration-none text-start fw-medium py-3 px-0"
                     type="button" aria-expanded="false" style="font-size: 1.1rem;">
                     <span>{{ __('messages.faq_q4') }}</span>
-                    <i class="bi bi-chevron-down faq__icon text-secondary" style="font-size: 0.8rem;"></i>
+                    <x-icon name="chevron-down" class="faq__icon text-secondary" style="font-size: 0.8rem;" />
                 </button>
                 <div class="faq__answer">
                     <p class="mb-3 ms-0 ps-3 border-start border-2"

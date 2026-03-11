@@ -32,7 +32,7 @@
                                     ? (Str::startsWith($review->reviewer_image_path, 'http') ? $review->reviewer_image_path : asset('storage/' . $review->reviewer_image_path))
                                     : 'https://ui-avatars.com/api/?name=' . urlencode($review->author_name ?? 'C') . '&size=40&background=e9ecef&color=495057&bold=true';
                             @endphp
-                            <img src="{{ $avatarSrc }}" alt="{{ $review->author_name }}" class="rounded-circle" width="32" height="32">
+                            <img src="{{ $avatarSrc }}" alt="{{ $review->author_name }}" class="rounded-circle" width="32" height="32" loading="lazy">
                             <span class="fw-semibold" style="font-size: 0.88rem;">{{ $review->author_name ?? 'Customer' }}</span>
                         </div>
                     </div>
