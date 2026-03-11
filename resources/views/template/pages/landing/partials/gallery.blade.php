@@ -3,9 +3,8 @@
     $galleryItems = collect();
 
     if ($business ?? false) {
-        $latestSource = $business->contentSources()
-            ->with(['menuCategories.items'])
-            ->latest()
+        $latestSource = $business->contentSources
+            ->sortByDesc('created_at')
             ->first();
 
         if ($latestSource) {
@@ -41,7 +40,7 @@
                     @endphp
                     <div class="col-6 col-md-4">
                         <button type="button" class="popular-items__card w-100" data-gallery-index="{{ $idx }}">
-                            <img src="{{ $imgSrc }}" alt="{{ $itemName }}"
+                            <img src="{{ $imgSrc }}" alt="{{ $itemName }}" width="400" height="400" loading="lazy"
                                 class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
                         </button>
                     </div>
@@ -50,7 +49,7 @@
                 @foreach($fallbackGallery as $idx => $item)
                     <div class="col-6 col-md-4">
                         <button type="button" class="popular-items__card w-100" data-gallery-index="{{ $idx }}">
-                            <img src="{{ asset('images/' . $item['img']) }}" alt="{{ $item['alt'] }}"
+                            <img src="{{ asset('images/' . $item['img']) }}" alt="{{ $item['alt'] }}" width="400" height="400" loading="lazy"
                                 class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
                         </button>
                     </div>
@@ -63,19 +62,19 @@
 
         <div class="gallery-lightbox__frame">
             <button type="button" class="gallery-lightbox__close" id="galleryClose" aria-label="{{ __('messages.close') }}">
-                <i class="bi bi-x"></i>
+                <x-icon name="x" />
             </button>
 
             <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--prev" id="galleryPrev"
                 aria-label="{{ __('messages.previous') }}">
-                <i class="bi bi-chevron-left"></i>
+                <x-icon name="chevron-left" />
             </button>
 
             <img src="" alt="" class="gallery-lightbox__img" id="galleryLightboxImg">
 
             <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--next" id="galleryNext"
                 aria-label="{{ __('messages.next') }}">
-                <i class="bi bi-chevron-right"></i>
+                <x-icon name="chevron-right" />
             </button>
         </div>
     </div>

@@ -42,9 +42,15 @@ class MenuItem extends Model
                 return $this->image;
             }
 
-            return Storage::disk('public')->exists($this->image)
-                ? asset('storage/' . $this->image)
-                : null;
+            if (Storage::disk('public')->exists($this->image)) {
+                return asset('storage/' . $this->image);
+            }
+
+            if (file_exists(public_path('storage/' . $this->image))) {
+                return asset('storage/' . $this->image);
+            }
+
+            return null;
         });
     }
 

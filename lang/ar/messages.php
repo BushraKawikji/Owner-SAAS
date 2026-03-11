@@ -135,4 +135,26 @@ return [
     'language' => 'اللغة',
     'arabic' => 'العربية',
     'english' => 'English',
+
+    // SEO
+    'meta_description' => 'اطلب أونلاين من :name. تصفّح قائمتنا واستمتع بطعام رائع يصل إلى باب منزلك.',
+
+    // Accessibility
+    'location_map_title' => 'خريطة توضح موقع :name',
+    'decrease_quantity' => 'تقليل الكمية',
+    'increase_quantity' => 'زيادة الكمية',
+    'toggle_password_visibility' => 'إظهار/إخفاء كلمة المرور',
+
+    // Features section (restaurant attributes)
+    'features_heading' => 'المميزات',
+    'features' => [
+        'delivery' => 'توصيل',
+        'dine_in' => 'تناول في المطعم',
+        'take_out' => 'طلب خارجي',
+        'curbside_pickup' => 'استلام من الرصيف',
+        'reservable' => 'حجز طاولات',
+        'wheelchair_accessible' => 'متاح للكراسي المتحركة',
+        'serves_food_drinks' => 'طعام ومشروبات',
+        'vegetarian_options' => 'خيارات نباتية',
+    ],
 ];

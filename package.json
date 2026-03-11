@@ -7,16 +7,15 @@
         "dev": "vite"
     },
     "devDependencies": {
-        "alpinejs": "^3.4.2",
         "autoprefixer": "^10.4.2",
         "axios": "^1.11.0",
         "laravel-vite-plugin": "^2.0.0",
         "postcss": "^8.4.31",
+        "sass": "^1.97.3",
         "vite": "^7.0.7"
     },
     "dependencies": {
         "@popperjs/core": "^2.11.8",
-        "bootstrap": "^5.3.8",
-        "bootstrap-icons": "^1.13.1"
+        "bootstrap": "^5.3.8"
     }
 }

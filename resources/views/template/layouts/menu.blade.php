@@ -7,16 +7,16 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ __('messages.menu') }} — {{ config('app.name', 'Restaurant') }}</title>
+    <meta name="description" content="{{ $metaDescription ?? __('messages.meta_description', ['name' => config('app.name', 'Restaurant')]) }}">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     @if(app()->getLocale() === 'ar')
-        <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="preload" href="/fonts/tajawal/tajawal-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/tajawal/tajawal-800-arabic.woff2" as="font" type="font/woff2" crossorigin>
     @else
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="preload" href="/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     @endif
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.scss', 'resources/js/app.js'])
 </head>
 
 <body class="menu-page-body">
@@ -30,9 +30,9 @@
             <div class="menu-sidebar__inner">
                 <div class="menu-sidebar__search">
                     <div class="position-relative">
-                        <i class="bi bi-search menu-sidebar__search-icon"></i>
+                        <x-icon name="search" class="menu-sidebar__search-icon" />
                         <input type="text" class="form-control menu-sidebar__search-input" id="menuSearchDesktop"
-                            placeholder="{{ __('messages.search_menu') }}" autocomplete="off">
+                            placeholder="{{ __('messages.search_menu') }}" aria-label="{{ __('messages.search_menu') }}" autocomplete="off">
                     </div>
                 </div>
                 <nav class="menu-sidebar__nav" id="sidebarNav">
@@ -45,7 +45,7 @@
         <div class="menu-categories-bar d-lg-none" id="menuCategoriesBar">
             <div class="menu-categories-bar__inner">
                 <button class="menu-categories-bar__search-btn" id="mobileSearchToggle" aria-label="{{ __('messages.search_menu') }}">
-                    <i class="bi bi-search"></i>
+                    <x-icon name="search" />
                 </button>
                 <div class="menu-categories-bar__list" id="mobileCategoryList">
                     {{-- Filled by JS --}}
@@ -53,11 +53,11 @@
             </div>
             <div class="menu-categories-bar__search-panel" id="mobileSearchPanel">
                 <div class="position-relative">
-                    <i class="bi bi-search menu-sidebar__search-icon"></i>
+                    <x-icon name="search" class="menu-sidebar__search-icon" />
                     <input type="text" class="form-control menu-sidebar__search-input" id="menuSearchMobile"
-                        placeholder="{{ __('messages.search_menu') }}" autocomplete="off">
+                        placeholder="{{ __('messages.search_menu') }}" aria-label="{{ __('messages.search_menu') }}" autocomplete="off">
                     <button class="menu-categories-bar__search-close" id="mobileSearchClose" aria-label="{{ __('messages.close_search') }}">
-                        <i class="bi bi-x-lg"></i>
+                        <x-icon name="x-lg" />
                     </button>
                 </div>
             </div>
@@ -71,7 +71,7 @@
 
     {{-- Mobile sticky bottom bar --}}
     <div class="menu-mobile-bottom d-lg-none" id="menuMobileBottom">
-        <button class="menu-mobile-bottom__btn" id="mobileCartBtn">
+        <button class="menu-mobile-bottom__btn" id="mobileCartBtn" aria-label="{{ __('messages.cart') }}">
             <span id="mobileCartText">{{ __('messages.start_order') }}</span>
         </button>
     </div>

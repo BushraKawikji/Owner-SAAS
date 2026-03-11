@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Pipeline Test</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preload" href="/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', sans-serif; background: #f4f5f7; color: #1a1a1a; min-height: 100vh; }
@@ -102,7 +101,7 @@
             <input type="password" id="loginPassword" placeholder="Password" value="password">
         </div>
         <button class="btn btn-primary" id="loginBtn" onclick="doLogin()">
-            <i class="bi bi-box-arrow-in-right"></i> Sign In
+            <x-icon name="box-arrow-in-right" /> Sign In
         </button>
         <div id="loginMsg"></div>
     </div>
@@ -122,7 +121,7 @@
         <div class="search-results" id="searchResults"></div>
         <div id="selectedBiz" style="display:none;"></div>
         <button class="btn btn-green" id="storeBizBtn" style="display:none;" onclick="storeBusiness()">
-            <i class="bi bi-check-circle"></i> Store this business
+            <x-icon name="check-circle" /> Store this business
         </button>
         <div id="searchMsg"></div>
     </div>
@@ -138,7 +137,7 @@
         </div>
         <div class="biz-card" id="step3Biz"></div>
         <button class="btn btn-orange" id="hsSearchBtn" onclick="findHsLink()" style="margin-top:0.75rem;">
-            <i class="bi bi-search"></i> Find HungerStation Link
+            <x-icon name="search" /> Find HungerStation Link
         </button>
         <div id="hsMsg"></div>
     </div>
@@ -154,7 +153,7 @@
         </div>
         <div class="biz-card" id="step4Biz"></div>
         <button class="btn btn-primary" id="scrapeBtn" onclick="scrapeMenu()" style="margin-top:0.75rem;">
-            <i class="bi bi-cloud-download"></i> Scrape & Store Menu
+            <x-icon name="cloud-download" /> Scrape & Store Menu
         </button>
         <div id="scrapeMsg"></div>
         <div class="menu-preview" id="menuPreview" style="display:none;"></div>
@@ -268,8 +267,8 @@
         places.forEach(function (p) {
             var thumb = p.photo
                 ? '<img class="search-thumb" src="' + p.photo + '" alt="">'
-                : '<div class="search-thumb-placeholder"><i class="bi bi-shop"></i></div>';
-            var rating = p.rating ? '<span class="search-rating"><i class="bi bi-star-fill"></i> ' + p.rating + '</span>' : '';
+                : '<div class="search-thumb-placeholder"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M2.97 1.35A1 1 0 0 1 3.73 1h8.54a1 1 0 0 1 .76.35l2.609 3.044A1.5 1.5 0 0 1 16 5.37v.255a2.375 2.375 0 0 1-4.25 1.458A2.37 2.37 0 0 1 9.875 8 2.37 2.37 0 0 1 8 7.083 2.37 2.37 0 0 1 6.125 8a2.37 2.37 0 0 1-1.875-.917A2.375 2.375 0 0 1 0 5.625V5.37a1.5 1.5 0 0 1 .361-.976zm1.78 4.275a1.375 1.375 0 0 0 2.75 0 .5.5 0 0 1 1 0 1.375 1.375 0 0 0 2.75 0 .5.5 0 0 1 1 0 1.375 1.375 0 1 0 2.75 0V5.37a.5.5 0 0 0-.12-.325L12.27 2H3.73L1.12 5.045A.5.5 0 0 0 1 5.37v.255a1.375 1.375 0 0 0 2.75 0 .5.5 0 0 1 1 0M1.5 8.5A.5.5 0 0 1 2 9v6h1v-5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v5h6V9a.5.5 0 0 1 1 0v6h.5a.5.5 0 0 1 0 1H.5a.5.5 0 0 1 0-1H1V9a.5.5 0 0 1 .5-.5M4 15h3v-5H4zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1zm3 0h-2v3h2z"/></svg></div>';
+            var rating = p.rating ? '<span class="search-rating"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/></svg> ' + p.rating + '</span>' : '';
             html += '<div class="search-item" data-place-id="' + (p.place_id || '') + '" data-name="' + (p.name || '').replace(/"/g, '&quot;') + '">'
                 + thumb
                 + '<div style="min-width:0;flex:1;">'
@@ -385,7 +384,7 @@
                 var imgSrc = item.image ? '/storage/' + item.image : '';
                 var imgHtml = imgSrc
                     ? '<img class="menu-item-img" src="' + imgSrc + '" alt="">'
-                    : '<div class="menu-item-img" style="display:flex;align-items:center;justify-content:center;"><i class="bi bi-image" style="color:#d1d5db;"></i></div>';
+                    : '<div class="menu-item-img" style="display:flex;align-items:center;justify-content:center;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="color:#d1d5db;"><path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/><path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1z"/></svg></div>';
                 html += '<div class="menu-item">'
                     + imgHtml
                     + '<div style="min-width:0;flex:1;">'

@@ -26,7 +26,11 @@ Route::group([
 ], function () {
     Route::get('/', function () {
         $business = auth()->check()
-            ? Business::with(['reviews'])->where('user_id', auth()->id())->first()
+            ? Business::with([
+                'reviews',
+                'contentSources' => fn ($q) => $q->latest()->limit(1),
+                'contentSources.menuCategories.items',
+            ])->where('user_id', auth()->id())->first()
             : null;
 
         return view('template.pages.landing.landing', compact('business'));
@@ -36,9 +40,11 @@ Route::group([
         $business = auth()->check()
             ? Business::where('user_id', auth()->id())->first()
             : null;
+
         $contentSource = $business
             ? ContentSource::where('business_id', $business->id)
-                ->with(['menuCategories' => fn ($q) => $q->orderBy('display_order')->with(['items' => fn ($q2) => $q2->orderBy('display_order')])])
+                ->with(['menuCategories' => fn ($q) => $q->orderBy('display_order')
+                    ->with(['items' => fn ($q2) => $q2->orderBy('display_order')])])
                 ->latest()
                 ->first()
             : null;
