@@ -9,12 +9,7 @@
     <title>{{ __('messages.menu') }} — {{ config('app.name', 'Restaurant') }}</title>
     <meta name="description" content="{{ $metaDescription ?? __('messages.meta_description', ['name' => config('app.name', 'Restaurant')]) }}">
 
-    @if(app()->getLocale() === 'ar')
-        <link rel="preload" href="/fonts/tajawal/tajawal-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
-        <link rel="preload" href="/fonts/tajawal/tajawal-800-arabic.woff2" as="font" type="font/woff2" crossorigin>
-    @else
-        <link rel="preload" href="/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    @endif
+    @include('template.partials.font-preload')
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
 </head>

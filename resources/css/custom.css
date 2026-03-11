@@ -3,15 +3,29 @@
    Only styles that Bootstrap 5.3 cannot handle natively.
    ============================================================================= */
 
-/* ---------- CSS Variables ---------- */
+/* =============================================================================
+   GLOBAL FONT RULES (entire website)
+   Arabic → Tajawal, English → Inter. Self-hosted from public/fonts.
+   @font-face in fonts.css; switch by html[lang] so no duplication.
+   ============================================================================= */
+:root,
+html[lang="en"] {
+    --font-display: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+html[lang="ar"] {
+    --font-display: 'Tajawal', system-ui, -apple-system, sans-serif;
+    --font-body: 'Tajawal', system-ui, -apple-system, sans-serif;
+}
+
+/* ---------- CSS Variables (colors, layout) ---------- */
 :root {
     --color-primary: #D95F24;
     --color-primary-hover: #B84C1C;
     --color-primary-light: #E98554;
     --color-dark: #1a1a1a;
     --color-white: #ffffff;
-    --font-display: 'Inter', system-ui, -apple-system, sans-serif;
-    --font-body: 'Inter', system-ui, -apple-system, sans-serif;
     --header-height: 72px;
 }
 
@@ -1739,13 +1753,8 @@ body {
 
 
 /* =============================================================================
-   RTL SUPPORT (Arabic)
+   RTL SUPPORT (Arabic) — layout only; font is set by html[lang="ar"] above
    ============================================================================= */
-[dir="rtl"] {
-    --font-display: 'Tajawal', system-ui, -apple-system, sans-serif;
-    --font-body: 'Tajawal', system-ui, -apple-system, sans-serif;
-}
-
 [dir="rtl"] .hero__content {
     text-align: right;
 }

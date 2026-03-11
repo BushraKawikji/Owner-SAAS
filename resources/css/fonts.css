@@ -1,6 +1,7 @@
 /* =============================================================================
-   LOCAL FONT FACES — Inter + Tajawal
-   Self-hosted .woff2 files with font-display: swap for instant text rendering.
+   GLOBAL FONTS — Inter (English) + Tajawal (Arabic)
+   Self-hosted from public/fonts/. No CDN. Font switch by html[lang="en"] and
+   html[lang="ar"] in custom.css (single source of truth for font-family).
    ============================================================================= */
 
 /* ---------- Inter (Latin) ---------- */

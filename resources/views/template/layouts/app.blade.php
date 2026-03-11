@@ -14,8 +14,9 @@
     @endif
 
     <style>
-        :root{--color-primary:#D95F24;--color-primary-hover:#B84C1C;--color-dark:#1a1a1a;--color-white:#fff;--font-display:'Inter',system-ui,-apple-system,sans-serif;--font-body:'Inter',system-ui,-apple-system,sans-serif;--header-height:72px}
-        [dir="rtl"]{--font-display:'Tajawal',system-ui,-apple-system,sans-serif;--font-body:'Tajawal',system-ui,-apple-system,sans-serif}
+        :root,html[lang="en"]{--font-display:'Inter',system-ui,-apple-system,sans-serif;--font-body:'Inter',system-ui,-apple-system,sans-serif}
+        html[lang="ar"]{--font-display:'Tajawal',system-ui,-apple-system,sans-serif;--font-body:'Tajawal',system-ui,-apple-system,sans-serif}
+        :root{--color-primary:#D95F24;--color-primary-hover:#B84C1C;--color-dark:#1a1a1a;--color-white:#fff;--header-height:72px}
         *,::after,::before{box-sizing:border-box}
         body{margin:0;font-family:var(--font-body);color:var(--color-dark);overflow-x:hidden}
         .container{width:100%;max-width:1180px;padding-right:calc(var(--bs-gutter-x, 1.5rem)*.5);padding-left:calc(var(--bs-gutter-x, 1.5rem)*.5);margin-right:auto;margin-left:auto}
@@ -42,12 +43,7 @@
         @media(max-width:991.98px){:root{--header-height:60px}.header-logo{height:40px}.hero{min-height:70vh}.hero__headline{font-size:clamp(1.75rem,7vw,2.5rem)}.hero__content{padding-bottom:2.5rem}}
     </style>
 
-    @if (app()->getLocale() === 'ar')
-        <link rel="preload" href="/fonts/tajawal/tajawal-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
-        <link rel="preload" href="/fonts/tajawal/tajawal-800-arabic.woff2" as="font" type="font/woff2" crossorigin>
-    @else
-        <link rel="preload" href="/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    @endif
+    @include('template.partials.font-preload')
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
 </head>

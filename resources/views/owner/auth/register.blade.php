@@ -7,12 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __('messages.create_account_btn') }} — {{ config('app.name', 'Restaurant') }}</title>
 
-    @if(app()->getLocale() === 'ar')
-        <link rel="preload" href="/fonts/tajawal/tajawal-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
-        <link rel="preload" href="/fonts/tajawal/tajawal-800-arabic.woff2" as="font" type="font/woff2" crossorigin>
-    @else
-        <link rel="preload" href="/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    @endif
+    @include('template.partials.font-preload')
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
 </head>
@@ -167,19 +162,19 @@
                 color: '#999'
             },
             1: {
-                text: @json(__('messages.weak_password')),
+                text: json(__('messages.weak_password')),
                 color: colors.weak
             },
             2: {
-                text: @json(__('messages.fair_password')),
+                text: json(__('messages.fair_password')),
                 color: colors.fair
             },
             3: {
-                text: @json(__('messages.good_password')),
+                text: json(__('messages.good_password')),
                 color: colors.good
             },
             4: {
-                text: @json(__('messages.strong_password')),
+                text: json(__('messages.strong_password')),
                 color: colors.strong
             }
         };

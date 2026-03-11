@@ -30,20 +30,27 @@ class BusinessAttributesCast implements CastsAttributes
     }
 
     /**
+     * When set() returns an array, Laravel merges it into the model's attributes.
+     * Returning a plain list (e.g. ['dine_in', 'takeout']) would merge as keys 0, 1, 2…
+     * and cause "Unknown column '0'" on insert. Return the value under the attribute key
+     * as a JSON string so it is stored in the single `attributes` column.
+     *
      * @param  array<int, string>|array<string, mixed>  $value
-     * @return array<int, string>|null
+     * @return array<string, string|null>
      */
-    public function set(Model $model, string $key, mixed $value, array $attributes): ?array
+    public function set(Model $model, string $key, mixed $value, array $attributes): array
     {
         if ($value === null) {
-            return null;
+            return [$key => null];
         }
 
         if (! is_array($value)) {
-            return [];
+            return [$key => json_encode([])];
         }
 
-        return $this->normalizeToKeys($value);
+        $normalized = $this->normalizeToKeys($value);
+
+        return [$key => json_encode($normalized)];
     }
 
     /**
