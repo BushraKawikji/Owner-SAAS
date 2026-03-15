@@ -3,6 +3,7 @@
 use App\Http\Middleware\CompressResponse;
 use App\Http\Middleware\EnsureOnboardingCompleted;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ShareBrandColors;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'set-locale' => SetLocale::class,
             'onboarding' => EnsureOnboardingCompleted::class,
+            'brand-colors' => ShareBrandColors::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('login', ['locale' => app()->getLocale()]));

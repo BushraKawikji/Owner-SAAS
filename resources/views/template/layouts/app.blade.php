@@ -27,7 +27,7 @@
         @endif
         :root,html[lang="en"]{--font-display:'Inter',system-ui,-apple-system,sans-serif;--font-body:'Inter',system-ui,-apple-system,sans-serif}
         html[lang="ar"]{--font-display:'Tajawal',system-ui,-apple-system,sans-serif;--font-body:'Tajawal',system-ui,-apple-system,sans-serif}
-        :root{--color-primary:#C05218;--color-primary-hover:#A24415;--color-dark:#1a1a1a;--color-white:#fff;--color-muted:#595f66;--header-height:72px}
+        :root{--color-primary:{{ $brandColors['primary'] }};--color-primary-hover:{{ $brandColors['primaryHover'] }};--color-primary-light:{{ $brandColors['primaryLight'] }};--color-primary-rgb:{{ $brandColors['primaryRgb'] }};--color-dark:#1a1a1a;--color-white:#fff;--color-muted:#595f66;--header-height:72px}
         *,::after,::before{box-sizing:border-box}
         body{margin:0;font-family:var(--font-body);color:var(--color-dark);overflow-x:hidden;line-height:1.5}
         img,svg{display:block;max-width:100%}img{height:auto}a{color:inherit}button{font-family:inherit}h1,h2,h3,h4,h5,h6,p{margin:0}

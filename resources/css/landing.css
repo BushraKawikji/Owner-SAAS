@@ -575,7 +575,7 @@
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    background: rgba(192, 82, 24, 0.1);
+    background: rgba(var(--color-primary-rgb), 0.1);
     color: var(--color-primary);
     flex-shrink: 0;
 }

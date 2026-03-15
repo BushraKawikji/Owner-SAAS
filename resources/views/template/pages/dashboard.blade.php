@@ -17,7 +17,7 @@
         @font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/inter/inter-latin.woff2') format('woff2')}
         @endif
         :root,html[lang="en"]{--font-body:'Inter',system-ui,sans-serif}html[lang="ar"]{--font-body:'Tajawal',system-ui,sans-serif}
-        :root{--color-primary:#C05218;--color-primary-hover:#A24415;--color-dark:#1a1a1a;--color-muted:#595f66}
+        :root{--color-primary:{{ $brandColors['primary'] }};--color-primary-hover:{{ $brandColors['primaryHover'] }};--color-primary-rgb:{{ $brandColors['primaryRgb'] }};--color-dark:#1a1a1a;--color-muted:#595f66}
         *,::after,::before{box-sizing:border-box}body{margin:0;font-family:var(--font-body);color:var(--color-dark);background:#f5f5f5;line-height:1.5}
         img,svg{display:block;max-width:100%}a{color:inherit;text-decoration:none}button{font-family:inherit}
     </style>

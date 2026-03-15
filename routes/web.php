@@ -22,12 +22,13 @@ Route::middleware('auth')->prefix('api/pipeline')->group(function () {
 Route::group([
     'prefix' => '{locale?}',
     'where' => ['locale' => 'ar|en'],
-    'middleware' => 'set-locale',
+    'middleware' => ['set-locale', 'brand-colors'],
 ], function () {
     Route::get('/', function () {
         $business = auth()->check()
             ? Business::with([
                 'reviews',
+                'brandColor',
                 'contentSources' => fn ($q) => $q->latest()->limit(1),
                 'contentSources.menuCategories.items',
             ])->where('user_id', auth()->id())->first()

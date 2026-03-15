@@ -16,9 +16,6 @@ html[lang="ar"] {
 }
 
 :root {
-    --color-primary: #C05218;
-    --color-primary-hover: #A24415;
-    --color-primary-light: #D97040;
     --color-dark: #1a1a1a;
     --color-white: #ffffff;
     --color-muted: #595f66;
