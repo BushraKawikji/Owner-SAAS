@@ -7,126 +7,117 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ __('messages.create_account_btn') }} — {{ config('app.name', 'Restaurant') }}</title>
 
-    @include('template.partials.font-preload')
+    <style>
+        @if(app()->getLocale() === 'ar')
+        @font-face{font-family:'Tajawal';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/tajawal/tajawal-400-arabic.woff2') format('woff2')}
+        @font-face{font-family:'Tajawal';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/tajawal/tajawal-700-arabic.woff2') format('woff2')}
+        @else
+        @font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/inter/inter-latin.woff2') format('woff2')}
+        @font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/inter/inter-latin.woff2') format('woff2')}
+        @font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/inter/inter-latin.woff2') format('woff2')}
+        @endif
+        :root,html[lang="en"]{--font-body:'Inter',system-ui,sans-serif}html[lang="ar"]{--font-body:'Tajawal',system-ui,sans-serif}
+        :root{--color-primary:#C05218;--color-primary-hover:#A24415;--color-dark:#1a1a1a;--color-muted:#595f66}
+        *,::after,::before{box-sizing:border-box}body{margin:0;font-family:var(--font-body);color:var(--color-dark);background:#f5f5f5;line-height:1.5}
+        img,svg{display:block;max-width:100%}a{color:inherit}button{font-family:inherit}
+    </style>
 
-    @include('template.partials.vite-assets')
+    @include('template.partials.font-preload')
+    @include('template.partials.vite-assets', ['cssEntry' => 'resources/css/template-auth.css'])
 </head>
 
-<body class="bg-light">
-    <section class="d-flex align-items-center justify-content-center" style="min-height: 100vh; padding: 2rem 1rem;">
-        <div class="register-card bg-white rounded-4 shadow-sm p-4 p-sm-5 w-100" style="max-width: 460px;">
+<body>
+    <section class="auth-page">
+        <div class="register-card auth-card">
 
-            <h1 class="text-center fw-bold mb-1" style="font-size: 1.65rem;">{{ __('messages.create_account_heading') }}</h1>
-            <p class="text-center text-muted mb-4" style="font-size: 0.92rem;">{{ __('messages.create_account_subtitle') }}</p>
+            <h1 class="auth-card__title">{{ __('messages.create_account_heading') }}</h1>
+            <p class="auth-card__subtitle">{{ __('messages.create_account_subtitle') }}</p>
 
             <form method="POST" action="{{ route('register', ['locale' => app()->getLocale()]) }}" id="registerForm" novalidate>
                 @csrf
 
-                {{-- Full Name --}}
-<div class="mb-3">
-    <label for="name" class="form-label fw-semibold" style="font-size: 0.88rem;">{{ __('messages.full_name') }}</label>
-    <div class="input-group">
-        <span class="input-group-text text-muted">
-            <x-icon name="person" />
-        </span>
-        <input id="name" type="text" name="name" value="{{ old('name') }}"
-            class="form-control @error('name') is-invalid @enderror" placeholder="John Doe" required autofocus>
-    </div>
-    @error('name')
-        <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ $message }}</div>
-    @enderror
-</div>
+                <div class="auth-field">
+                    <label for="name" class="auth-field__label">{{ __('messages.full_name') }}</label>
+                    <div class="auth-input-group">
+                        <span class="auth-input-group__icon"><x-icon name="person" /></span>
+                        <input id="name" type="text" name="name" value="{{ old('name') }}"
+                            class="auth-input-group__input @error('name') auth-input-group__input--invalid @enderror" placeholder="John Doe" required autofocus>
+                    </div>
+                    @error('name')
+                        <div class="auth-field__error">{{ $message }}</div>
+                    @enderror
+                </div>
 
-{{-- Email Address --}}
-<div class="mb-3">
-    <label for="email" class="form-label fw-semibold"
-        style="font-size: 0.88rem;">{{ __('messages.email_address') }}</label>
-    <div class="input-group">
-        <span class="input-group-text text-muted">
-            <x-icon name="envelope" />
-        </span>
-        <input id="email" type="email" name="email" value="{{ old('email') }}"
-            class="form-control @error('email') is-invalid @enderror" placeholder="john@example.com" required>
-    </div>
-    @error('email')
-        <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ $message }}</div>
-    @enderror
-</div>
+                <div class="auth-field">
+                    <label for="email" class="auth-field__label">{{ __('messages.email_address') }}</label>
+                    <div class="auth-input-group">
+                        <span class="auth-input-group__icon"><x-icon name="envelope" /></span>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}"
+                            class="auth-input-group__input @error('email') auth-input-group__input--invalid @enderror" placeholder="john@example.com" required>
+                    </div>
+                    @error('email')
+                        <div class="auth-field__error">{{ $message }}</div>
+                    @enderror
+                </div>
 
-{{-- Password --}}
-<div class="mb-3">
-    <label for="password" class="form-label fw-semibold"
-        style="font-size: 0.88rem;">{{ __('messages.password') }}</label>
-    <div class="input-group">
-        <span class="input-group-text text-muted">
-            <x-icon name="lock" />
-        </span>
-        <input id="password" type="password" name="password"
-            class="form-control @error('password') is-invalid @enderror" placeholder="••••••••" required minlength="8"
-            autocomplete="new-password">
-        <button type="button" class="input-group-text text-muted register-eye-toggle" data-target="password"
-            tabindex="-1" aria-label="{{ __('messages.toggle_password_visibility') }}">
-            <x-icon name="eye-slash" />
-        </button>
-    </div>
-    <div class="mt-2" id="strengthMeter" style="display: none;">
-        <div class="d-flex gap-1">
-            <div class="register-strength-bar rounded-pill" id="str1"></div>
-            <div class="register-strength-bar rounded-pill" id="str2"></div>
-            <div class="register-strength-bar rounded-pill" id="str3"></div>
-            <div class="register-strength-bar rounded-pill" id="str4"></div>
+                <div class="auth-field">
+                    <label for="password" class="auth-field__label">{{ __('messages.password') }}</label>
+                    <div class="auth-input-group">
+                        <span class="auth-input-group__icon"><x-icon name="lock" /></span>
+                        <input id="password" type="password" name="password"
+                            class="auth-input-group__input @error('password') auth-input-group__input--invalid @enderror" placeholder="••••••••" required minlength="8"
+                            autocomplete="new-password">
+                        <button type="button" class="auth-input-group__icon auth-input-group__icon--btn register-eye-toggle" data-target="password"
+                            tabindex="-1" aria-label="{{ __('messages.toggle_password_visibility') }}">
+                            <x-icon name="eye-slash" />
+                        </button>
+                    </div>
+                    <div class="auth-strength" id="strengthMeter" style="display: none;">
+                        <div class="auth-strength__bars">
+                            <div class="register-strength-bar" id="str1"></div>
+                            <div class="register-strength-bar" id="str2"></div>
+                            <div class="register-strength-bar" id="str3"></div>
+                            <div class="register-strength-bar" id="str4"></div>
+                        </div>
+                        <small class="auth-strength__label" id="strengthLabel">&nbsp;</small>
+                    </div>
+                    @error('password')
+                        <div class="auth-field__error">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="auth-field auth-field--last">
+                    <label for="password_confirmation" class="auth-field__label">{{ __('messages.confirm_password') }}</label>
+                    <div class="auth-input-group">
+                        <span class="auth-input-group__icon"><x-icon name="lock" /></span>
+                        <input id="password_confirmation" type="password" name="password_confirmation" class="auth-input-group__input"
+                            placeholder="••••••••" required>
+                        <button type="button" class="auth-input-group__icon auth-input-group__icon--btn register-eye-toggle"
+                            data-target="password_confirmation" tabindex="-1" aria-label="{{ __('messages.toggle_password_visibility') }}">
+                            <x-icon name="eye-slash" />
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-order-online auth-submit">
+                    {{ __('messages.create_account_btn') }} <span>&rarr;</span>
+                </button>
+
+                <p class="auth-terms">
+                    {{ __('messages.terms_agreement') }}
+                    <a href="#" class="auth-link">{{ __('messages.terms') }}</a> and
+                    <a href="#" class="auth-link">{{ __('messages.privacy_policy') }}</a>.
+                </p>
+            </form>
+
+            <p class="auth-card__footer">
+                {{ __('messages.already_have_account') }}
+                <a href="{{ route('login', ['locale' => app()->getLocale()]) }}" class="auth-link">{{ __('messages.sign_in') }}</a>
+            </p>
         </div>
-        <small class="fw-semibold mt-1 d-block" id="strengthLabel" style="font-size: 0.78rem;">&nbsp;</small>
-    </div>
-    @error('password')
-        <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ $message }}</div>
-    @enderror
-</div>
+    </section>
 
-{{-- Confirm Password --}}
-<div class="mb-4">
-    <label for="password_confirmation" class="form-label fw-semibold"
-        style="font-size: 0.88rem;">{{ __('messages.confirm_password') }}</label>
-    <div class="input-group">
-        <span class="input-group-text text-muted">
-            <x-icon name="lock" />
-        </span>
-        <input id="password_confirmation" type="password" name="password_confirmation" class="form-control"
-            placeholder="••••••••" required>
-        <button type="button" class="input-group-text text-muted register-eye-toggle"
-            data-target="password_confirmation" tabindex="-1" aria-label="{{ __('messages.toggle_password_visibility') }}">
-            <x-icon name="eye-slash" />
-        </button>
-    </div>
-</div>
-
-{{-- Submit --}}
-<button type="submit" class="btn btn-order-online d-block w-100 py-2 fw-semibold"
-    style="font-size: 0.95rem; border-radius: 28px;">
-    {{ __('messages.create_account_btn') }} <span class="ms-1">&rarr;</span>
-</button>
-
-{{-- Terms --}}
-<p class="text-center text-muted mt-3 mb-0" style="font-size: 0.8rem;">
-    {{ __('messages.terms_agreement') }}
-    <a href="#" class="text-decoration-none fw-semibold"
-        style="color: var(--color-primary);">{{ __('messages.terms') }}</a> and
-    <a href="#" class="text-decoration-none fw-semibold"
-        style="color: var(--color-primary);">{{ __('messages.privacy_policy') }}</a>.
-</p>
-</form>
-
-{{-- Sign in link --}}
-<p class="text-center mt-4 mb-0" style="font-size: 0.88rem;">
-    {{ __('messages.already_have_account') }}
-    <a href="{{ route('login', ['locale' => app()->getLocale()]) }}" class="fw-semibold text-decoration-none"
-        style="color: var(--color-primary);">{{ __('messages.sign_in') }}</a>
-</p>
-</div>
-</section>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
+    <script>
         document.querySelectorAll('.register-eye-toggle').forEach(function(btn) {
             btn.addEventListener('click', function() {
                 var input = document.getElementById(btn.dataset.target);
@@ -139,76 +130,30 @@
             });
         });
 
-        const pw = document.getElementById('password');
-        const bars = [
-            document.getElementById('str1'),
-            document.getElementById('str2'),
-            document.getElementById('str3'),
-            document.getElementById('str4')
-        ];
-        const label = document.getElementById('strengthLabel');
-        const meter = document.getElementById('strengthMeter');
-
-        const colors = {
-            weak: '#ef4444',
-            fair: '#f59e0b',
-            good: '#22c55e',
-            strong: '#16a34a'
-        };
-
+        var pw = document.getElementById('password');
+        var bars = [document.getElementById('str1'), document.getElementById('str2'), document.getElementById('str3'), document.getElementById('str4')];
+        var label = document.getElementById('strengthLabel');
+        var meter = document.getElementById('strengthMeter');
+        var colors = { weak: '#ef4444', fair: '#f59e0b', good: '#22c55e', strong: '#16a34a' };
         var strengthLabels = {
-            0: {
-                text: '',
-                color: '#999'
-            },
-            1: {
-                text: json(__('messages.weak_password')),
-                color: colors.weak
-            },
-            2: {
-                text: json(__('messages.fair_password')),
-                color: colors.fair
-            },
-            3: {
-                text: json(__('messages.good_password')),
-                color: colors.good
-            },
-            4: {
-                text: json(__('messages.strong_password')),
-                color: colors.strong
-            }
+            1: { text: @json(__('messages.weak_password')), color: colors.weak },
+            2: { text: @json(__('messages.fair_password')), color: colors.fair },
+            3: { text: @json(__('messages.good_password')), color: colors.good },
+            4: { text: @json(__('messages.strong_password')), color: colors.strong }
         };
 
-        function score(val) {
-            let s = 0;
-            if (val.length >= 8) s++;
-            if (/[a-z]/.test(val) && /[A-Z]/.test(val)) s++;
-            if (/\d/.test(val)) s++;
-            if (/[^a-zA-Z0-9]/.test(val)) s++;
-            return s;
-        }
+        function score(val) { var s = 0; if (val.length >= 8) s++; if (/[a-z]/.test(val) && /[A-Z]/.test(val)) s++; if (/\d/.test(val)) s++; if (/[^a-zA-Z0-9]/.test(val)) s++; return s; }
 
         pw.addEventListener('input', function() {
-            const v = pw.value;
-
-            if (v.length === 0) {
-                meter.style.display = 'none';
-                return;
-            }
-
+            if (pw.value.length === 0) { meter.style.display = 'none'; return; }
             meter.style.display = 'block';
-            const s = Math.max(score(v), 1);
-            const info = strengthLabels[s];
-
-            bars.forEach(function(bar, i) {
-                bar.style.background = i < s ? info.color : '#e5e7eb';
-            });
-
+            var s = Math.max(score(pw.value), 1);
+            var info = strengthLabels[s];
+            bars.forEach(function(bar, i) { bar.style.background = i < s ? info.color : '#e5e7eb'; });
             label.textContent = info.text || '\u00A0';
             label.style.color = info.color;
         });
-    });
-</script>
+    </script>
 </body>
 
 </html>

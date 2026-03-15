@@ -1,9 +1,14 @@
-{{-- @props(['name', 'class' => '', 'size' => 16])
+@props(['name', 'class' => '', 'size' => 16])
 @php
+$fileOnlyIcons = ['delivery','wheelchair','vegan','takeout-takeaway','outdoor-seating','other','has-wifi','gluten-free','curbside-pickup','dine-in','catering'];
+$isFileIcon = in_array($name, $fileOnlyIcons);
 $rtlIcons = ['chevron-right','chevron-left','arrow-left','arrow-right'];
 $rtl = in_array($name, $rtlIcons) ? ' rtl-flip' : '';
 $cls = trim($class . $rtl);
 @endphp
+@if($isFileIcon)
+<img src="{{ asset('icons/' . $name . '.svg') }}" alt="" width="{{ $size }}" height="{{ $size }}" loading="lazy" decoding="async" aria-hidden="true" @if($cls) class="{{ $cls }}" @endif {{ $attributes->except(['name', 'class', 'size']) }}>
+@else
 <svg xmlns="http://www.w3.org/2000/svg" width="{{ $size }}" height="{{ $size }}" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"@if ($cls) class="{{ $cls }}"@endif {{ $attributes->except(['name', 'class', 'size']) }}>
 @switch($name)
 @case('arrow-clockwise')<path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/>@break
@@ -63,4 +68,5 @@ $cls = trim($class . $rtl);
 @case('leaf')<path d="M1.4 1.7c.216.289.65.84 1.725 1.274 1.093.44 2.884.774 5.834.528l.37-.023c1.823-.06 3.117.598 3.956 1.579C14.16 6.082 14.5 7.41 14.5 8.5c0 .58-.032 1.285-.229 1.997q.198.248.382.54c.756 1.2 1.19 2.563 1.348 3.966a1 1 0 0 1-1.98.198c-.13-.97-.397-1.913-.868-2.77C12.173 13.386 10.565 14 8 14c-1.854 0-3.32-.544-4.45-1.435-1.125-.887-1.89-2.095-2.391-3.383C.16 6.62.16 3.646.509 1.902L.73.806zm-.05 1.39c-.146 1.609-.008 3.809.74 5.728.746 1.92 2.016 3.005 3.757 3.113 1.966.12 3.658-.44 4.977-1.603.128-.112.245-.236.35-.368-.086-.272-.19-.585-.262-.92-.315-1.46-.986-2.717-1.923-3.61C6.8 4.208 5.384 3.5 4 3.5c-.47 0-.924.086-1.35.242-.41.153-.774.375-1.2.648"/>@break
 @case('utensils')<path d="M2 2.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5z"/><path d="M9.5 2a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm2 0a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm1 2v7a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5"/>@break
 @endswitch
-</svg> --}}
+</svg>
+@endif

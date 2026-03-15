@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CompressResponse;
 use App\Http\Middleware\EnsureOnboardingCompleted;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -13,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(CompressResponse::class);
+
         $middleware->alias([
             'set-locale' => SetLocale::class,
             'onboarding' => EnsureOnboardingCompleted::class,

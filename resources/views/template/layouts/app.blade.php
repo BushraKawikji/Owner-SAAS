@@ -15,33 +15,40 @@
     @endif
 
     <style>
+        @if(app()->getLocale() === 'ar')
+        @font-face{font-family:'Tajawal';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/tajawal/tajawal-400-arabic.woff2') format('woff2')}
+        @font-face{font-family:'Tajawal';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/tajawal/tajawal-700-arabic.woff2') format('woff2')}
+        @font-face{font-family:'Tajawal';font-style:normal;font-weight:800;font-display:swap;src:url('/fonts/tajawal/tajawal-800-arabic.woff2') format('woff2')}
+        @else
+        @font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/inter/inter-latin.woff2') format('woff2')}
+        @font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/inter/inter-latin.woff2') format('woff2')}
+        @font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/inter/inter-latin.woff2') format('woff2')}
+        @font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('/fonts/inter/inter-latin.woff2') format('woff2')}
+        @endif
         :root,html[lang="en"]{--font-display:'Inter',system-ui,-apple-system,sans-serif;--font-body:'Inter',system-ui,-apple-system,sans-serif}
         html[lang="ar"]{--font-display:'Tajawal',system-ui,-apple-system,sans-serif;--font-body:'Tajawal',system-ui,-apple-system,sans-serif}
-        :root{--color-primary:#D95F24;--color-primary-hover:#B84C1C;--color-dark:#1a1a1a;--color-white:#fff;--header-height:72px}
+        :root{--color-primary:#C05218;--color-primary-hover:#A24415;--color-dark:#1a1a1a;--color-white:#fff;--color-muted:#595f66;--header-height:72px}
         *,::after,::before{box-sizing:border-box}
-        body{margin:0;font-family:var(--font-body);color:var(--color-dark);overflow-x:hidden}
-        .container{width:100%;max-width:1180px;padding-right:calc(var(--bs-gutter-x, 1.5rem)*.5);padding-left:calc(var(--bs-gutter-x, 1.5rem)*.5);margin-right:auto;margin-left:auto}
-        .position-relative{position:relative!important}
-        .fw-semibold{font-weight:600!important}
-        .text-white{color:#fff!important}
-        .mb-0{margin-bottom:0!important}
-        .mb-2{margin-bottom:.5rem!important}
-        .d-none{display:none!important}
-        .d-flex{display:flex!important}
-        .align-items-center{align-items:center!important}
-        .fixed-top{position:fixed;top:0;right:0;left:0;z-index:1030}
-        @media(min-width:992px){.d-lg-inline-block{display:inline-block!important}.d-lg-none{display:none!important}}
-        .navbar{--bs-navbar-padding-y:0.5rem;--bs-navbar-padding-x:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:var(--bs-navbar-padding-y) var(--bs-navbar-padding-x)}
-        .site-header{height:var(--header-height);background:rgba(255,255,255,.87);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 4px rgba(0,0,0,.06);z-index:1050}
+        body{margin:0;font-family:var(--font-body);color:var(--color-dark);overflow-x:hidden;line-height:1.5}
+        img,svg{display:block;max-width:100%}img{height:auto}a{color:inherit}button{font-family:inherit}h1,h2,h3,h4,h5,h6,p{margin:0}
+        .mobile-bottom-bar{position:fixed;bottom:0;left:0;right:0;z-index:1040;background:#fff;border-radius:16px 16px 0 0;padding:.65rem .75rem;box-shadow:0 -1px 4px rgba(0,0,0,.06)}
+        .mobile-bottom-bar__btn{display:flex;width:100%;text-align:center;font-size:.95rem;padding:.7rem 1rem;border:none}
+        @media(min-width:992px){.mobile-bottom-bar{display:none}}
+        .site-header{position:fixed;top:0;left:0;right:0;height:var(--header-height);background:rgba(255,255,255,.87);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 4px rgba(0,0,0,.06);z-index:1050;display:flex;align-items:center}
+        .site-header__container{width:100%;max-width:1180px;margin:0 auto;padding:0 .75rem;display:flex;align-items:center}
+        .site-header__logo{display:inline-flex;text-decoration:none;flex-shrink:0}
+        .site-header__nav{display:none;align-items:center;gap:.75rem;margin-left:auto}
+        .site-header__mobile-controls{display:flex;align-items:center;gap:.5rem;margin-left:auto}
+        @media(min-width:992px){.site-header__nav{display:flex}.site-header__mobile-controls{display:none}}
         .header-logo{height:3.125rem;width:auto;object-fit:contain}
         .hero{position:relative;width:100%;min-height:100vh;display:flex;align-items:flex-end;padding-top:var(--header-height);overflow:hidden;background:#111}
         .hero__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;z-index:0}
         .hero__overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.72) 0%,rgba(0,0,0,.35) 40%,rgba(0,0,0,.05) 70%,transparent 100%);z-index:1}
-        .hero__content{padding-bottom:5rem;z-index:2}
+        .hero__content{position:relative;z-index:2;box-sizing:border-box;width:100%;max-width:1180px;margin-left:auto;margin-right:auto;padding-left:1.5rem;padding-right:1.5rem;padding-bottom:5rem}
         .hero__headline{font-family:var(--font-display);font-weight:800;font-size:clamp(2.4rem,5vw,3.75rem);line-height:1.12;color:var(--color-white);margin-bottom:1.75rem}
-        .btn.btn-order-online,.btn-order-online{background-color:var(--color-primary)!important;color:var(--color-white)!important;font-weight:600;font-size:.95rem;border:2px solid var(--color-primary)!important;border-radius:10px;padding:.55rem 1.25rem;white-space:nowrap;text-decoration:none;display:inline-block}
+        .btn-order-online{background-color:var(--color-primary);color:var(--color-white);font-weight:600;font-size:.95rem;border:2px solid var(--color-primary);border-radius:10px;padding:.55rem 1.25rem;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
         [dir="rtl"] .hero__content{text-align:right}
-        @media(max-width:991.98px){:root{--header-height:60px}.header-logo{height:40px}.hero{min-height:70vh}.hero__headline{font-size:clamp(1.75rem,7vw,2.5rem)}.hero__content{padding-bottom:2.5rem}}
+        @media(max-width:991.98px){:root{--header-height:60px}.header-logo{height:40px}.hero{min-height:70vh}.hero__headline{font-size:clamp(1.75rem,7vw,2.5rem)}.hero__content{padding-bottom:2.5rem;padding-left:1.5rem;padding-right:1.5rem}}
     </style>
 
     @include('template.partials.font-preload')
@@ -58,12 +65,8 @@
 
     @include('template.partials.footer')
 
-    {{-- Mobile sticky bottom bar --}}
-    <div class="mobile-bottom-bar d-lg-none position-fixed bottom-0 start-0 end-0 bg-white shadow-sm"
-        style="z-index: 1040; border-radius: 16px 16px 0 0; padding: 0.65rem 0.75rem;">
-        <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}"
-            class="btn btn-order-online d-block w-100 text-center fw-semibold border-0"
-            style="font-size: 0.95rem; padding: 0.7rem 1rem;">
+    <div class="mobile-bottom-bar">
+        <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn-order-online mobile-bottom-bar__btn">
             {{ __('messages.order_online') }}
         </a>
     </div>
@@ -76,8 +79,12 @@
             var hero = document.querySelector('.hero');
             if (!header) return;
 
+            var threshold = 50;
+            function calcThreshold() {
+                threshold = hero ? hero.offsetHeight - header.offsetHeight : 50;
+            }
+
             function onScroll() {
-                var threshold = hero ? hero.offsetHeight - header.offsetHeight : 50;
                 if (window.scrollY > threshold) {
                     header.classList.add('scrolled');
                 } else {
@@ -85,10 +92,9 @@
                 }
             }
 
-            window.addEventListener('scroll', onScroll, {
-                passive: true
-            });
-            onScroll();
+            requestAnimationFrame(calcThreshold);
+            window.addEventListener('scroll', onScroll, { passive: true });
+            window.addEventListener('resize', function() { requestAnimationFrame(calcThreshold); }, { passive: true });
         })();
     </script>
 </body>

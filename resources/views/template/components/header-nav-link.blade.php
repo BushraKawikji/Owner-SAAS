@@ -1,9 +1,9 @@
 @props(['href' => '#', 'mobile' => false])
 
 @if($mobile)
-    <li class="nav-item border-bottom border-light-subtle">
-        <a class="nav-link fw-medium py-3" href="{{ $href }}">{{ $slot }}</a>
+    <li class="mobile-menu__nav-item">
+        <a class="mobile-menu__nav-link" href="{{ $href }}">{{ $slot }}</a>
     </li>
 @else
-    <a class="nav-link fw-medium btn-menu-link" href="{{ $href }}">{{ $slot }}</a>
+    <a class="site-header__nav-link" href="{{ $href }}">{{ $slot }}</a>
 @endif

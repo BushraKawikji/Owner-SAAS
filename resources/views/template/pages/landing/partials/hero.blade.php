@@ -62,12 +62,11 @@
 
     <div class="hero__overlay"></div>
 
-    <div class="container position-relative hero__content">
-        <p class="fw-semibold text-white mb-2" style="font-size: 1.05rem; letter-spacing: 0.02em;">{{ $headline }}</p>
+    <div class="hero__content">
+        <p class="hero__tagline">{{ $headline }}</p>
         <h1 class="hero__headline">{{ $subtitle }}</h1>
-        <a href="{{ route('menu', ['locale' => $locale]) }}" class="btn btn-order-online d-none d-lg-inline-block"
-            style="font-size: 0.95rem; padding: 0.6rem 1.5rem;">
-            {{ __('messages.order_online') }} <x-icon name="chevron-right" class="small" />
+        <a href="{{ route('menu', ['locale' => $locale]) }}" class="hero__cta btn-order-online">
+            {{ __('messages.order_online') }} <x-icon name="chevron-right" class="hero__cta-icon" />
         </a>
     </div>
 </section>

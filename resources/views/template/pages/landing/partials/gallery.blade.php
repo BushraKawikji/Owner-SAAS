@@ -12,51 +12,44 @@
                 ->flatMap->items
                 ->filter(fn ($i) => $i->picture_url)
                 ->take(6)
-                ->values();
+                ->values()
+                ->map(fn ($i) => [
+                    'src' => $i->picture_url,
+                    'alt' => $locale === 'ar' ? ($i->name_ar ?? $i->name_en) : ($i->name_en ?? $i->name_ar),
+                ]);
         }
     }
 
-    $fallbackGallery = [
-        ['img' => 'popular-1.jpg', 'alt' => 'Chicken Enchiladas'],
-        ['img' => 'popular-2.jpg', 'alt' => 'Beef Fajitas'],
-        ['img' => 'popular-3.jpg', 'alt' => 'Street Tacos'],
-        ['img' => 'popular-4.jpg', 'alt' => 'Loaded Burrito'],
-        ['img' => 'popular-5.jpg', 'alt' => 'Pozole Rojo'],
-        ['img' => 'popular-6.jpg', 'alt' => 'Churros'],
-    ];
+    if ($galleryItems->isEmpty()) {
+        $galleryItems = collect([
+            ['src' => asset('images/popular-1.jpg'), 'alt' => 'Chicken Enchiladas'],
+            ['src' => asset('images/popular-2.jpg'), 'alt' => 'Beef Fajitas'],
+            ['src' => asset('images/popular-3.jpg'), 'alt' => 'Street Tacos'],
+            ['src' => asset('images/popular-4.jpg'), 'alt' => 'Loaded Burrito'],
+            ['src' => asset('images/popular-5.jpg'), 'alt' => 'Pozole Rojo'],
+            ['src' => asset('images/popular-6.jpg'), 'alt' => 'Churros'],
+        ]);
+    }
 @endphp
 
-<section class="py-4 py-lg-5">
-    <div class="container">
-        <h2 class="fw-bold mb-1" style="font-size: 1.55rem;">{{ __('messages.popular_heading') }}</h2>
-        <p class="text-muted mb-4" style="font-size: 0.9rem;">{{ __('messages.popular_subtext') }}</p>
+<section class="popular-items">
+    <div class="popular-items__container">
+        <h2 class="popular-items__heading">{{ __('messages.popular_heading') }}</h2>
+        <p class="popular-items__subtext">{{ __('messages.popular_subtext') }}</p>
 
-        <div class="row g-2 g-md-3 popular-items__grid">
-            @if($galleryItems->isNotEmpty())
-                @foreach($galleryItems as $idx => $item)
-                    @php
-                        $itemName = $locale === 'ar' ? ($item->name_ar ?? $item->name_en) : ($item->name_en ?? $item->name_ar);
-                        $imgSrc = $item->picture_url;
-                    @endphp
-                    <div class="col-6 col-md-4">
-                        <button type="button" class="popular-items__card w-100" data-gallery-index="{{ $idx }}">
-                            <img src="{{ $imgSrc }}" alt="{{ $itemName }}" width="400" height="400" loading="lazy"
-                                class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
-                        </button>
-                    </div>
-                @endforeach
-            @else
-                @foreach($fallbackGallery as $idx => $item)
-                    <div class="col-6 col-md-4">
-                        <button type="button" class="popular-items__card w-100" data-gallery-index="{{ $idx }}">
-                            <img src="{{ asset('images/' . $item['img']) }}" alt="{{ $item['alt'] }}" width="400" height="400" loading="lazy"
-                                class="img-fluid w-100 rounded-5 object-fit-cover" style="aspect-ratio: 1/1;">
-                        </button>
-                    </div>
-                @endforeach
-            @endif
+        <div class="popular-items__grid">
+            @foreach($galleryItems as $idx => $item)
+                <button type="button" class="popular-items__card" data-gallery-index="{{ $idx }}">
+                    <img src="{{ $item['src'] }}" alt="{{ $item['alt'] }}" width="400" height="400"
+                        sizes="(max-width: 767px) 50vw, 33vw"
+                        loading="lazy"
+                        decoding="async"
+                        class="popular-items__img">
+                </button>
+            @endforeach
         </div>
     </div>
+
     <div class="gallery-lightbox" id="galleryLightbox" aria-hidden="true">
         <div class="gallery-lightbox__backdrop"></div>
 
@@ -70,7 +63,7 @@
                 <x-icon name="chevron-left" />
             </button>
 
-            <img src="" alt="" class="gallery-lightbox__img" id="galleryLightboxImg">
+            <img src="" alt="" class="gallery-lightbox__img" id="galleryLightboxImg" width="800" height="600" decoding="async">
 
             <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--next" id="galleryNext"
                 aria-label="{{ __('messages.next') }}">

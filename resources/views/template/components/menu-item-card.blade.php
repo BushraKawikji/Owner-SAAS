@@ -10,7 +10,7 @@
     </div>
     @if($img)
         <div class="menu-item-card__image-wrap">
-            <img src="{{ $rawImg ? $img : asset('images/' . $img) }}" alt="{{ $name }}" class="menu-item-card__image" width="120" height="120" loading="lazy">
+            <img src="{{ $rawImg ? $img : asset('images/' . $img) }}" alt="{{ $name }}" class="menu-item-card__image" width="120" height="120" loading="lazy" decoding="async">
             <button class="menu-item-card__add" aria-label="Add {{ $name }}">
                 <x-icon name="plus-lg" />
             </button>

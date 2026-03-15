@@ -2,37 +2,37 @@
 
 @php
     $locale = app()->getLocale();
-    $btnClass = match($variant) {
-        'menu' => 'menu-header__signin-btn',
-        'mobile' => 'btn btn-link text-dark fw-semibold text-decoration-none text-start ps-0',
-        default => 'btn fw-semibold text-decoration-none btn-sign-in',
-    };
 @endphp
 
 @auth
     @if($variant === 'mobile')
-        <a href="{{ route('dashboard', ['locale' => $locale]) }}" class="{{ $btnClass }}">{{ __('messages.dashboard') }}</a>
+        <a href="{{ route('dashboard', ['locale' => $locale]) }}" class="mobile-menu__auth-link">{{ __('messages.dashboard') }}</a>
         <form method="POST" action="{{ route('logout', ['locale' => $locale]) }}">
             @csrf
-            <button type="submit" class="btn btn-link text-danger fw-semibold text-decoration-none text-start ps-0">{{ __('messages.log_out') }}</button>
+            <button type="submit" class="mobile-menu__auth-link mobile-menu__auth-link--danger">{{ __('messages.log_out') }}</button>
         </form>
     @else
-        <div class="dropdown">
-            <button class="{{ $btnClass }} dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <div class="header-dropdown">
+            <button class="btn-sign-in header-dropdown__trigger" type="button" aria-expanded="false">
                 {{ Auth::user()->name }}
+                <svg class="header-dropdown__arrow" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" href="{{ route('dashboard', ['locale' => $locale]) }}">{{ __('messages.dashboard') }}</a></li>
-                <li><hr class="dropdown-divider"></li>
+            <ul class="header-dropdown__menu">
+                <li><a class="header-dropdown__item" href="{{ route('dashboard', ['locale' => $locale]) }}">{{ __('messages.dashboard') }}</a></li>
+                <li class="header-dropdown__divider"></li>
                 <li>
                     <form method="POST" action="{{ route('logout', ['locale' => $locale]) }}">
                         @csrf
-                        <button type="submit" class="dropdown-item">{{ __('messages.log_out') }}</button>
+                        <button type="submit" class="header-dropdown__item">{{ __('messages.log_out') }}</button>
                     </form>
                 </li>
             </ul>
         </div>
     @endif
 @else
-    <a href="{{ route('login', ['locale' => $locale]) }}" class="{{ $btnClass }}">{{ __('messages.sign_in') }}</a>
+    @if($variant === 'mobile')
+        <a href="{{ route('login', ['locale' => $locale]) }}" class="mobile-menu__auth-link">{{ __('messages.sign_in') }}</a>
+    @else
+        <a href="{{ route('login', ['locale' => $locale]) }}" class="btn-sign-in">{{ __('messages.sign_in') }}</a>
+    @endif
 @endauth

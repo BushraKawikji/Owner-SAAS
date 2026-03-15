@@ -1,6 +1,6 @@
 <header>
-    <nav class="navbar navbar-expand-lg fixed-top site-header">
-        <div class="container">
+    <nav class="site-header">
+        <div class="site-header__container">
 
             {{-- Logo --}}
             @php
@@ -9,80 +9,109 @@
                     ? (Str::startsWith($headerBiz->logo, ['http://', 'https://']) ? $headerBiz->logo : asset('storage/' . $headerBiz->logo))
                     : asset('images/logo.png');
             @endphp
-            <a class="navbar-brand p-0" href="{{ locale_url('/') }}">
-                <img src="{{ $logoSrc }}" alt="{{ config('app.name', 'Restaurant') }}" class="header-logo" width="150" height="50">
+            <a class="site-header__logo" href="{{ locale_url('/') }}">
+                <img src="{{ $logoSrc }}" alt="{{ config('app.name', 'Restaurant') }}" class="header-logo" width="150" height="50" loading="lazy" decoding="async">
             </a>
 
             {{-- Desktop nav (lg+) --}}
-            <div class="collapse navbar-collapse justify-content-end" id="mainNav">
-                <div class="d-flex align-items-center gap-3">
-                    <x-template::header-nav-link :href="route('menu', ['locale' => app()->getLocale()])">{{ __('messages.menu') }}</x-template::header-nav-link>
-                    <x-template::header-nav-link>{{ __('messages.catering') }}</x-template::header-nav-link>
-                    <x-template::header-nav-link>{{ __('messages.locations') }}</x-template::header-nav-link>
-                    <x-template::header-nav-link>{{ __('messages.about_us') }}</x-template::header-nav-link>
-                    <x-template::header-nav-link>{{ __('messages.contact') }}</x-template::header-nav-link>
+            <div class="site-header__nav">
+                <x-template::header-nav-link :href="route('menu', ['locale' => app()->getLocale()])">{{ __('messages.menu') }}</x-template::header-nav-link>
+                <x-template::header-nav-link>{{ __('messages.catering') }}</x-template::header-nav-link>
+                <x-template::header-nav-link>{{ __('messages.locations') }}</x-template::header-nav-link>
+                <x-template::header-nav-link>{{ __('messages.about_us') }}</x-template::header-nav-link>
+                <x-template::header-nav-link>{{ __('messages.contact') }}</x-template::header-nav-link>
 
-                    <x-template::auth-buttons variant="landing" />
+                <x-template::auth-buttons variant="landing" />
 
-                    <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn btn-order-online">
-                        {{ __('messages.order_online') }} <x-icon name="chevron-right" class="small" />
-                    </a>
-
-                    {{-- Language Switcher (temporarily hidden)
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle rounded-pill" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.82rem; padding: 0.3rem 0.9rem;">
-                            <x-icon name="globe2" class="me-1" />{{ app()->getLocale() === 'ar' ? 'العربية' : 'EN' }}
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item {{ app()->getLocale() === 'ar' ? 'active' : '' }}" href="{{ switch_locale_url('ar') }}">العربية</a></li>
-                            <li><a class="dropdown-item {{ app()->getLocale() === 'en' ? 'active' : '' }}" href="{{ switch_locale_url('en') }}">English</a></li>
-                        </ul>
-                    </div>
-                    --}}
-                </div>
+                <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn-order-online">
+                    {{ __('messages.order_online') }} <x-icon name="chevron-right" class="small" />
+                </a>
             </div>
 
             {{-- Mobile: Menu button + hamburger (visible below lg) --}}
-            <div class="d-flex d-lg-none align-items-center gap-2">
-                <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="btn btn-outline-dark btn-sm rounded-2 fw-semibold btn-mobile-menu-cta">{{ __('messages.menu') }}</a>
-                <button class="btn p-0 border-0 text-dark fs-3 lh-1" type="button" data-bs-toggle="offcanvas"
-                    data-bs-target="#mobileMenu" aria-controls="mobileMenu" aria-label="{{ __('messages.open_menu') }}">
+            <div class="site-header__mobile-controls">
+                <a href="{{ route('menu', ['locale' => app()->getLocale()]) }}" class="site-header__mobile-cta">{{ __('messages.menu') }}</a>
+                <button class="site-header__hamburger" type="button"
+                    aria-label="{{ __('messages.open_menu') }}" aria-controls="mobileMenu">
                     <x-icon name="list" />
                 </button>
             </div>
         </div>
     </nav>
 
-    {{-- Mobile offcanvas side menu --}}
-    <div class="offcanvas {{ app()->getLocale() === 'ar' ? 'offcanvas-start' : 'offcanvas-end' }}" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel"
-        style="z-index: 1060;">
+    {{-- Mobile slide-out menu --}}
+    <div class="mobile-menu {{ app()->getLocale() === 'ar' ? 'mobile-menu--start' : 'mobile-menu--end' }}" id="mobileMenu"
+        aria-labelledby="mobileMenuLabel" aria-hidden="true">
+        <div class="mobile-menu__backdrop"></div>
 
-        <div class="offcanvas-header border-bottom">
-            <a class="navbar-brand p-0" href="{{ locale_url('/') }}">
-                <img src="{{ $logoSrc }}" alt="{{ config('app.name', 'Restaurant') }}" class="header-logo" width="150" height="50">
-            </a>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ __('messages.close') }}"></button>
-        </div>
-
-        <div class="offcanvas-body">
-            <ul class="navbar-nav">
-                <x-template::header-nav-link :mobile="true" :href="route('menu', ['locale' => app()->getLocale()])">{{ __('messages.menu') }}</x-template::header-nav-link>
-                <x-template::header-nav-link :mobile="true">{{ __('messages.catering') }}</x-template::header-nav-link>
-                <x-template::header-nav-link :mobile="true">{{ __('messages.locations') }}</x-template::header-nav-link>
-                <x-template::header-nav-link :mobile="true">{{ __('messages.about_us') }}</x-template::header-nav-link>
-                <x-template::header-nav-link :mobile="true">{{ __('messages.contact') }}</x-template::header-nav-link>
-            </ul>
-
-            <hr>
-
-            <x-template::auth-buttons variant="mobile" />
-
-            {{-- Mobile Language Switcher (temporarily hidden)
-            <div class="mt-3 d-flex gap-2">
-                <a href="{{ switch_locale_url('ar') }}" class="btn btn-sm {{ app()->getLocale() === 'ar' ? 'btn-dark' : 'btn-outline-dark' }} rounded-pill" style="font-size: 0.82rem;">العربية</a>
-                <a href="{{ switch_locale_url('en') }}" class="btn btn-sm {{ app()->getLocale() === 'en' ? 'btn-dark' : 'btn-outline-dark' }} rounded-pill" style="font-size: 0.82rem;">English</a>
+        <div class="mobile-menu__panel">
+            <div class="mobile-menu__header">
+                <a class="site-header__logo" href="{{ locale_url('/') }}">
+                    <img src="{{ $logoSrc }}" alt="{{ config('app.name', 'Restaurant') }}" class="header-logo" width="150" height="50" loading="lazy" decoding="async">
+                </a>
+                <button type="button" class="mobile-menu__close" aria-label="{{ __('messages.close') }}"><x-icon name="x-lg" :size="24" /></button>
             </div>
-            --}}
+
+            <div class="mobile-menu__body">
+                <ul class="mobile-menu__nav">
+                    <x-template::header-nav-link :mobile="true" :href="route('menu', ['locale' => app()->getLocale()])">{{ __('messages.menu') }}</x-template::header-nav-link>
+                    <x-template::header-nav-link :mobile="true">{{ __('messages.catering') }}</x-template::header-nav-link>
+                    <x-template::header-nav-link :mobile="true">{{ __('messages.locations') }}</x-template::header-nav-link>
+                    <x-template::header-nav-link :mobile="true">{{ __('messages.about_us') }}</x-template::header-nav-link>
+                    <x-template::header-nav-link :mobile="true">{{ __('messages.contact') }}</x-template::header-nav-link>
+                </ul>
+
+                <hr class="mobile-menu__divider">
+
+                <x-template::auth-buttons variant="mobile" />
+            </div>
         </div>
     </div>
 </header>
+
+@push('scripts')
+<script>
+(function() {
+    var menu = document.getElementById('mobileMenu');
+    if (!menu) return;
+
+    var backdrop = menu.querySelector('.mobile-menu__backdrop');
+    var closeBtn = menu.querySelector('.mobile-menu__close');
+    var openBtns = document.querySelectorAll('.site-header__hamburger');
+
+    function openMenu() {
+        menu.classList.add('is-open');
+        menu.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeMenu() {
+        menu.classList.remove('is-open');
+        menu.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    openBtns.forEach(function(btn) { btn.addEventListener('click', openMenu); });
+    if (closeBtn) closeBtn.addEventListener('click', closeMenu);
+    if (backdrop) backdrop.addEventListener('click', closeMenu);
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && menu.classList.contains('is-open')) closeMenu();
+    });
+
+    document.querySelectorAll('.header-dropdown__trigger').forEach(function(trigger) {
+        var dropdown = trigger.closest('.header-dropdown');
+        trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            var isOpen = dropdown.classList.contains('is-open');
+            document.querySelectorAll('.header-dropdown.is-open').forEach(function(d) { d.classList.remove('is-open'); });
+            if (!isOpen) dropdown.classList.add('is-open');
+        });
+    });
+
+    document.addEventListener('click', function() {
+        document.querySelectorAll('.header-dropdown.is-open').forEach(function(d) { d.classList.remove('is-open'); });
+    });
+})();
+</script>
+@endpush

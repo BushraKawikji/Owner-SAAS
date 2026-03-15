@@ -1,0 +1,3 @@
+/* Auth page bundle — shared + auth styles */
+@import "./shared.css";
+@import "./auth.css";

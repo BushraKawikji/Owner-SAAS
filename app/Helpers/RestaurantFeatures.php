@@ -9,24 +9,34 @@ class RestaurantFeatures
      * Order here defines display order. Groups merge multiple backend keys into one feature.
      */
     private const FEATURE_MAP = [
-        'delivery' => [
-            'label' => 'features.delivery',
-            'icon'  => 'truck',
-            'keys'  => ['delivery'],
+        'outdoor_seating' => [
+            'label' => 'features.outdoor_seating',
+            'icon'  => 'outdoor-seating',
+            'keys'  => ['outdoor_seating'],
+        ],
+        'serves_vegetarian_food' => [
+            'label' => 'features.vegetarian_options',
+            'icon'  => 'vegan',
+            'keys'  => ['serves_vegetarian_food'],
         ],
         'dine_in' => [
             'label' => 'features.dine_in',
-            'icon'  => 'utensils',
+            'icon'  => 'dine-in',
             'keys'  => ['dine_in'],
         ],
         'takeout' => [
             'label' => 'features.take_out',
-            'icon'  => 'bag',
+            'icon'  => 'takeout-takeaway',
             'keys'  => ['takeout', 'takeaway'],
+        ],
+        'delivery' => [
+            'label' => 'features.delivery',
+            'icon'  => 'delivery',
+            'keys'  => ['delivery'],
         ],
         'curbside_pickup' => [
             'label' => 'features.curbside_pickup',
-            'icon'  => 'car',
+            'icon'  => 'curbside-pickup',
             'keys'  => ['curbside_pickup'],
         ],
         'reservable' => [
@@ -42,12 +52,27 @@ class RestaurantFeatures
                 'wheelchair_accessible_restroom',
                 'wheelchair_accessible_seating',
                 'wheelchair_accessible_parking',
-                'wheelchair_accessible', // legacy single key from Google Places
+                'wheelchair_accessible',
             ],
+        ],
+        'has_wifi' => [
+            'label' => 'features.has_wifi',
+            'icon'  => 'has-wifi',
+            'keys'  => ['has_wifi'],
+        ],
+        'catering' => [
+            'label' => 'features.catering',
+            'icon'  => 'catering',
+            'keys'  => ['catering'],
+        ],
+        'gluten_free' => [
+            'label' => 'features.gluten_free',
+            'icon'  => 'gluten-free',
+            'keys'  => ['gluten_free', 'gluten_free_options'],
         ],
         'serves_food_drinks' => [
             'label' => 'features.serves_food_drinks',
-            'icon'  => 'utensils',
+            'icon'  => 'other',
             'keys'  => [
                 'serves_breakfast',
                 'serves_lunch',
@@ -57,11 +82,6 @@ class RestaurantFeatures
                 'serves_coffee',
             ],
         ],
-        'serves_vegetarian_food' => [
-            'label' => 'features.vegetarian_options',
-            'icon'  => 'leaf',
-            'keys'  => ['serves_vegetarian_food'],
-        ],
     ];
 
     /**
@@ -69,23 +89,20 @@ class RestaurantFeatures
      * Only supported attributes that are truthy are included.
      * No duplicates, no unsupported keys, no raw attribute names shown.
      *
-     * @param array<string, mixed>|null $attributes Raw attributes (e.g. from Business->attributes)
+     * Accepts both formats from the backend:
+     * - List from BusinessAttributesCast: ['dine_in', 'takeout', 'delivery']
+     * - Map: ['dine_in' => true, 'takeout' => true]
+     *
+     * @param array<int, string>|array<string, mixed>|null $attributes Raw attributes (e.g. from Business->attributes)
      * @return array<int, array{label: string, icon: string}>
      */
-    public static function fromAttributes(?array $attributes): array
+    public static function fromAttributes(array|null $attributes): array
     {
         if ($attributes === null || $attributes === []) {
             return [];
         }
 
-        $normalized = [];
-        foreach ($attributes as $key => $value) {
-            $key = is_string($key) ? strtolower(trim($key)) : '';
-            if ($key === '') {
-                continue;
-            }
-            $normalized[$key] = self::isTruthy($value);
-        }
+        $normalized = self::attributesToMap($attributes);
 
         $features = [];
         foreach (self::FEATURE_MAP as $featureKey => $config) {
@@ -105,6 +122,43 @@ class RestaurantFeatures
         }
 
         return $features;
+    }
+
+    /**
+     * Convert backend attributes to a key => true map.
+     * Handles list format (e.g. from BusinessAttributesCast) and map format.
+     *
+     * @param array<int, string>|array<string, mixed> $attributes
+     * @return array<string, bool>
+     */
+    private static function attributesToMap(array $attributes): array
+    {
+        $firstKey = array_key_first($attributes);
+        if ($firstKey === null) {
+            return [];
+        }
+
+        $isList = is_int($firstKey);
+        $normalized = [];
+
+        if ($isList) {
+            foreach ($attributes as $attr) {
+                if (is_string($attr) && trim($attr) !== '') {
+                    $normalized[strtolower(trim($attr))] = true;
+                }
+            }
+            return $normalized;
+        }
+
+        foreach ($attributes as $key => $value) {
+            $key = is_string($key) ? strtolower(trim($key)) : '';
+            if ($key === '') {
+                continue;
+            }
+            $normalized[$key] = self::isTruthy($value);
+        }
+
+        return $normalized;
     }
 
     private static function isTruthy(mixed $value): bool

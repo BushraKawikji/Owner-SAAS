@@ -1,6 +1,7 @@
 @php
     $locale = app()->getLocale();
-    $featuredMenuItems = collect();
+    $menuUrl = route('menu', ['locale' => $locale]);
+    $featuredItems = collect();
 
     if ($business ?? false) {
         $latestSource = $business->contentSources
@@ -8,56 +9,46 @@
             ->first();
 
         if ($latestSource) {
-            $featuredMenuItems = $latestSource->menuCategories
+            $featuredItems = $latestSource->menuCategories
                 ->flatMap->items
                 ->filter(fn ($i) => $i->picture_url)
                 ->take(5)
-                ->values();
+                ->values()
+                ->map(fn ($i) => [
+                    'name' => $locale === 'ar' ? ($i->name_ar ?? $i->name_en) : ($i->name_en ?? $i->name_ar),
+                    'src'  => $i->picture_url,
+                ]);
         }
     }
 
-    $fallbackItems = [
-        ['name' => '14"Pepperoni', 'img' => 'popular-1.jpg'],
-        ['name' => 'Spicy Chicken Angel Hair', 'img' => 'popular-2.jpg'],
-        ['name' => 'Chicken Calzone', 'img' => 'popular-3.jpg'],
-        ['name' => 'Shrimp Alfredo', 'img' => 'popular-4.jpg'],
-        ['name' => 'Lobster Ravioli', 'img' => 'popular-5.jpg'],
-    ];
+    if ($featuredItems->isEmpty()) {
+        $featuredItems = collect([
+            ['name' => '14"Pepperoni',              'src' => asset('images/popular-1.jpg')],
+            ['name' => 'Spicy Chicken Angel Hair',  'src' => asset('images/popular-2.jpg')],
+            ['name' => 'Chicken Calzone',           'src' => asset('images/popular-3.jpg')],
+            ['name' => 'Shrimp Alfredo',            'src' => asset('images/popular-4.jpg')],
+            ['name' => 'Lobster Ravioli',           'src' => asset('images/popular-5.jpg')],
+        ]);
+    }
 @endphp
 
-<section class="py-4 py-lg-5">
-    <div class="container">
-        <div class="d-flex align-items-center justify-content-between mb-3">
-            <h2 class="fw-bold mb-0" style="font-size: 1.45rem;">{{ __('messages.featured') }}</h2>
-            <a href="{{ route('menu', ['locale' => $locale]) }}" class="btn btn-outline-dark rounded-pill fw-semibold"
-                style="font-size: 0.85rem; padding: 0.4rem 1.1rem; border-width: 1.5px;">
+<section class="featured">
+    <div class="featured__container">
+        <div class="featured__header">
+            <h2 class="featured__heading">{{ __('messages.featured') }}</h2>
+            <a href="{{ $menuUrl }}" class="featured__view-menu">
                 {{ __('messages.view_menu') }} <x-icon name="chevron-right" class="small" />
             </a>
         </div>
 
         <div class="featured__track">
-            @if($featuredMenuItems->isNotEmpty())
-                @foreach($featuredMenuItems as $item)
-                    @php
-                        $itemName = $locale === 'ar' ? ($item->name_ar ?? $item->name_en) : ($item->name_en ?? $item->name_ar);
-                        $imgSrc = $item->picture_url;
-                    @endphp
-                    <x-template::featured-card
-                        :name="$itemName"
-                        :img="$imgSrc"
-                        :href="route('menu', ['locale' => $locale]) . '?matchItemName=' . urlencode($itemName)"
-                        :rawImg="true"
-                    />
-                @endforeach
-            @else
-                @foreach($fallbackItems as $item)
-                    <x-template::featured-card
-                        :name="$item['name']"
-                        :img="$item['img']"
-                        :href="route('menu', ['locale' => $locale]) . '?matchItemName=' . urlencode($item['name'])"
-                    />
-                @endforeach
-            @endif
+            @foreach($featuredItems as $item)
+                <x-template::featured-card
+                    :name="$item['name']"
+                    :src="$item['src']"
+                    :href="$menuUrl . '?matchItemName=' . urlencode($item['name'])"
+                />
+            @endforeach
         </div>
     </div>
 </section>

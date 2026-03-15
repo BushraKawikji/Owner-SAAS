@@ -1,0 +1,332 @@
+/* =============================================================================
+   AUTH PAGE STYLES — Login, Register, Find Business
+   ============================================================================= */
+
+/* --- Auth Layout --- */
+.auth-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+}
+
+.auth-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+    padding: 2rem 1.5rem;
+    width: 100%;
+    max-width: 460px;
+    border: 1px solid #f0f0f0;
+}
+
+@media (min-width: 576px) {
+    .auth-card {
+        padding: 2.5rem;
+    }
+}
+
+.auth-card__title {
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.65rem;
+    margin-bottom: 0.25rem;
+}
+
+.auth-card__subtitle {
+    text-align: center;
+    color: var(--color-muted);
+    font-size: 0.92rem;
+    margin-bottom: 1.5rem;
+}
+
+.auth-card__footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    font-size: 0.88rem;
+}
+
+.auth-alert {
+    text-align: center;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+}
+
+.auth-alert--success {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.auth-field {
+    margin-bottom: 0.75rem;
+}
+
+.auth-field--last {
+    margin-bottom: 1.25rem;
+}
+
+.auth-field__label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.88rem;
+    margin-bottom: 0.35rem;
+}
+
+.auth-field__error {
+    color: #dc3545;
+    font-size: 0.8rem;
+    margin-top: 0.25rem;
+}
+
+.auth-input-group {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+}
+
+.auth-input-group:focus-within {
+    border-color: var(--color-primary);
+}
+
+.auth-input-group__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    padding: 0.5rem 0 0.5rem 0.75rem;
+    color: var(--color-muted);
+    background: transparent;
+}
+
+.auth-input-group__icon--btn {
+    cursor: pointer;
+    border: none;
+    padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+}
+
+.auth-input-group__icon--btn:hover {
+    color: var(--color-dark);
+}
+
+.auth-input-group__input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.9rem;
+    font-family: inherit;
+    padding: 0.6rem 0.75rem 0.6rem 0.5rem;
+    color: var(--color-dark);
+}
+
+.auth-input-group__input:-webkit-autofill,
+.auth-input-group__input:-webkit-autofill:hover,
+.auth-input-group__input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px white inset;
+    -webkit-text-fill-color: var(--color-dark);
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+.auth-input-group__input--invalid {
+    border-color: #dc3545;
+}
+
+.auth-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+}
+
+.auth-check {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+}
+
+.auth-check__input {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--color-primary);
+}
+
+.auth-check__label {
+    font-size: 0.85rem;
+}
+
+.auth-submit {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    padding: 0.65rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: 28px;
+    cursor: pointer;
+}
+
+.auth-link {
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.auth-link:hover {
+    color: var(--color-primary-hover);
+}
+
+.auth-terms {
+    text-align: center;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    margin-top: 0.75rem;
+}
+
+.auth-strength {
+    margin-top: 0.5rem;
+}
+
+.auth-strength__bars {
+    display: flex;
+    gap: 4px;
+}
+
+.auth-strength__label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.78rem;
+    margin-top: 0.25rem;
+}
+
+.register-eye-toggle {
+    cursor: pointer;
+    border: none;
+}
+
+.register-strength-bar {
+    flex: 1;
+    height: 4px;
+    background: #e5e7eb;
+    border-radius: 99px;
+    transition: background 0.25s ease;
+}
+
+
+/* --- Find Business --- */
+.find-biz {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+    padding: 2rem 1.5rem;
+    width: 100%;
+    border: 1px solid #f0f0f0;
+}
+
+@media (min-width: 576px) {
+    .find-biz {
+        padding: 2.5rem;
+    }
+}
+
+.find-biz__result {
+    border-bottom: 1px solid #f0f0f0;
+    transition: background 0.15s;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+    cursor: pointer;
+}
+
+.find-biz__result:last-child {
+    border-bottom: none;
+}
+
+.find-biz__result:hover {
+    background: #fafafa;
+}
+
+.find-biz__thumb {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.find-biz__result svg {
+    width: 0.78rem;
+    height: 0.78rem;
+}
+
+.find-biz__spinner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 0;
+}
+
+@keyframes findBizPulse {
+    0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+}
+
+.find-biz__dot {
+    width: 8px;
+    height: 8px;
+    margin: 0 4px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    animation: findBizPulse 1.2s infinite ease-in-out;
+}
+
+.find-biz__dot:nth-child(2) { animation-delay: 0.15s; }
+.find-biz__dot:nth-child(3) { animation-delay: 0.3s; }
+
+.find-biz__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+    animation: bizOverlayIn 0.3s ease;
+}
+
+.find-biz__dialog {
+    animation: bizDialogIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes bizOverlayIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes bizDialogIn {
+    from { opacity: 0; transform: scale(0.92) translateY(12px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+
+/* --- Auth RTL --- */
+[dir="rtl"] .auth-input-group__icon {
+    padding: 0.5rem 0.75rem 0.5rem 0;
+}
+
+[dir="rtl"] .auth-input-group__icon--btn {
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+}
+
+[dir="rtl"] .auth-input-group__input {
+    padding-left: 0;
+    padding-right: 0.5rem;
+}
